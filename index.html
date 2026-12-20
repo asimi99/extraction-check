@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1d5b86">
+<title>Extraction check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d5b86'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f5f2;--surface:#ffffff;--surface2:#fafaf8;--ink:#1b1c1e;--ink2:#3a3d42;--muted:#6c7077;--faint:#9a9ea5;
+  --line:#e3e3de;--line2:#d4d4ce;--accent:#1d5b86;--accent-soft:#e6eff6;--accent-ink:#ffffff;
+  --ok:#2c7a4b;--ok-soft:#e5f2ea;--flag:#b0492a;--flag-soft:#f8e9e3;--part:#9a6b12;--part-soft:#f6eedb;
+  --viewer:#e8e8e4;--hl:rgba(255,190,0,.40);--hl-strong:rgba(255,170,0,.58);--hl-faint:rgba(29,91,134,.13);
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06);--r:10px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#131415;--surface:#1c1d1f;--surface2:#202224;--ink:#ececea;--ink2:#d0d1d3;--muted:#9b9fa6;--faint:#70747b;
+  --line:#2c2e31;--line2:#3a3d41;--accent:#73aedb;--accent-soft:#1d2d3a;--accent-ink:#0e1a24;
+  --ok:#62c18a;--ok-soft:#18291f;--flag:#ee8a69;--flag-soft:#33201a;--part:#e0b45c;--part-soft:#2e2615;
+  --viewer:#0e0f10;--hl-faint:rgba(115,174,219,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#131415;--surface:#1c1d1f;--surface2:#202224;--ink:#ececea;--ink2:#d0d1d3;--muted:#9b9fa6;--faint:#70747b;
+  --line:#2c2e31;--line2:#3a3d41;--accent:#73aedb;--accent-soft:#1d2d3a;--accent-ink:#0e1a24;
+  --ok:#62c18a;--ok-soft:#18291f;--flag:#ee8a69;--flag-soft:#33201a;--part:#e0b45c;--part-soft:#2e2615;
+  --viewer:#0e0f10;--hl-faint:rgba(115,174,219,.22);--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.35);color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+#app{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+claude-header.top{display:flex}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.mark{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;flex:none}
+.mark svg{width:14px;height:14px;stroke:var(--accent-ink)}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;white-space:nowrap;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.sm{height:28px;padding:0 9px;font-size:13px}
+.btn.icon{width:32px;padding:0}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:16px;height:16px;flex:none}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.avatar{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.save{font-size:12px;color:var(--faint);white-space:nowrap}
+.save.err{color:var(--flag)}
+.banner{padding:8px 16px;font-size:13px;background:var(--part-soft);color:var(--ink2);border-bottom:1px solid var(--line);flex:none}
+main{flex:1;min-height:0;overflow:auto}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0 0 4px;font-weight:680}
+h2{font-size:15px;margin:0 0 10px;font-weight:650}
+.sub{color:var(--muted);margin:0 0 18px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto}
+.tab{appearance:none;border:0;background:none;padding:10px 12px;cursor:pointer;color:var(--muted);font-weight:550;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tab .n{font-size:12px;color:var(--faint);margin-left:4px;font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:5px 11px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat b{display:block;font-size:20px;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--muted)}
+.list{display:grid;gap:8px}
+.pcard{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);cursor:pointer;text-align:left;width:100%}
+.pcard:hover{border-color:var(--line2);box-shadow:var(--shadow)}
+.pcard .t{font-weight:620}
+.pcard .d{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .m{font-size:12px;color:var(--faint);grid-column:1}
+.pcard .right{grid-row:1 / span 3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:120px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex;width:120px}
+.bar i{display:block;height:100%}
+.bar .o{background:var(--ok)}.bar .f{background:var(--flag)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.flag{background:var(--flag-soft);border-color:transparent;color:var(--flag)}
+.chip.prog{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line2);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:13px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+td .bar{width:90px}
+.tscroll{overflow-x:auto;border-radius:var(--r)}
+.cell2{display:flex;align-items:center;gap:8px}
+.dis{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.dis + .dis{margin-top:8px}
+.dis .hd{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:8px}
+.dis .fl{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.dis .ai{margin:2px 0 10px;white-space:pre-wrap}
+.dis .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dis .one{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px}
+.dis .one b{display:block;font-size:12px;margin-bottom:3px}
+.dis .one p{margin:3px 0 0;white-space:pre-wrap}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* name picker */
+.picker{max-width:520px;margin:6vh auto 0;padding:0 16px 40px}
+.names{display:grid;gap:8px;margin-top:18px}
+.name{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);cursor:pointer;text-align:left;width:100%}
+.name:hover:not(:disabled){border-color:var(--accent);box-shadow:var(--shadow)}
+.name:disabled{cursor:default;opacity:.55}
+.name .nm{font-weight:600}
+.name .ct{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* paper view */
+.pv{flex:1;min-height:0;display:grid;grid-template-columns:minmax(340px,42%) 1fr}
+.sheet{min-height:0;overflow:auto;border-right:1px solid var(--line);background:var(--bg)}
+.sheet-in{padding:14px 14px 24px}
+.phead{padding:4px 2px 12px}
+.phead .pt{font-size:17px;font-weight:680;letter-spacing:-.01em}
+.phead .pd{color:var(--muted);font-size:13px;margin-top:2px}
+.phead .note{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--accent-soft);color:var(--ink2)}
+.sec{margin:16px 2px 6px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin:0 0 6px;outline:none;scroll-margin:70px 0 120px}
+.fc-h{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer}
+.fc-h .ic{width:18px;height:18px;border-radius:50%;border:1.6px solid var(--line2);flex:none;margin-top:1px;display:grid;place-items:center}
+.fc-h .ic svg{width:11px;height:11px}
+.fc[data-st="ok"] .ic{background:var(--ok);border-color:var(--ok);color:#fff}
+.fc[data-st="flag"] .ic{background:var(--flag);border-color:var(--flag);color:#fff}
+.fc[data-st="part"] .ic{border-color:var(--part);background:linear-gradient(90deg,var(--part) 50%,transparent 50%)}
+.fc-b{min-width:0;flex:1}
+.fc-l{font-size:12px;color:var(--muted);font-weight:600;display:flex;gap:8px;align-items:center}
+.fc-l .qn{font-weight:500;color:var(--faint)}
+.fc-v{margin-top:2px;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.fc[data-st="flag"] .fc-v{text-decoration:line-through;text-decoration-color:var(--flag);text-decoration-thickness:1px;color:var(--muted)}
+.fc-fix{margin-top:4px;color:var(--flag);white-space:pre-wrap;font-size:13px}
+.fc.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fc-x{padding:0 12px 12px 40px}
+.qbar{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.qbar .btn{height:24px;width:24px;padding:0;border-radius:6px}
+.qbar .btn svg{width:14px;height:14px}
+.quote{margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--hl-strong);background:var(--surface2);border-radius:0 6px 6px 0;font-size:13px;color:var(--ink2);cursor:pointer;white-space:pre-wrap;word-break:break-word}
+.quote::before{content:"\201C"}.quote::after{content:"\201D"}
+.warn{font-size:12px;color:var(--part);margin:-4px 0 10px}
+.toggles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tg{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-size:13px}
+.tg .bx{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line2);display:grid;place-items:center}
+.tg .bx svg{width:10px;height:10px;opacity:0}
+.tg[aria-pressed="true"]{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.tg[aria-pressed="true"] .bx{background:var(--ok);border-color:var(--ok);color:#fff}
+.tg[aria-pressed="true"] .bx svg{opacity:1}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn.flagb[aria-pressed="true"]{border-color:var(--flag);background:var(--flag-soft);color:var(--flag)}
+.flagbox{margin-top:10px;display:grid;gap:6px}
+.flagbox label{font-size:12px;font-weight:600;color:var(--muted)}
+.flagbox textarea{font:inherit;font-size:13px;width:100%;min-height:54px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
+.flagbox textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.kbd{font-size:11px;color:var(--faint);margin-top:10px}
+.kbd kbd{font:inherit;font-size:11px;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;background:var(--surface)}
+
+.name .nm{display:block}
+.name .nsub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.name .ct .chip svg{width:12px;height:12px}
+.name.demo{border-style:dashed}
+.sep{font-size:12px;color:var(--faint);margin:10px 2px 0;font-weight:600}
+.auth{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.auth .nm{font-weight:650;font-size:16px}
+.avatar.lg{width:40px;height:40px;font-size:14px}
+.inp{display:block;width:100%;height:42px;padding:0 12px;margin-top:8px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
+.inp:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.err{color:var(--flag);margin:8px 0 0}
+.sheet{display:flex;flex-direction:column}
+.sheet-in{flex:1 0 auto}
+.stepbar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.stepbar .btn{min-width:96px}
+.fld{display:block;margin-top:12px}
+.fld>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-2px}
+select.inp{appearance:auto}
+.alt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:13px;color:var(--muted)}
+
+.viewer{min-height:0;display:flex;flex-direction:column;background:var(--viewer)}
+.vbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line);flex:none;font-size:13px}
+.vbar .pg{color:var(--muted);min-width:76px}
+.pages{flex:1;min-height:0;overflow:auto;padding:16px;position:relative;scroll-behavior:auto}
+.page{position:relative;margin:0 auto 14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 4px 14px rgba(0,0,0,.08)}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.page .hl{position:absolute;inset:0;pointer-events:none}
+.page .hl div{position:absolute;border-radius:2px;mix-blend-mode:multiply}
+.page .hl .q{background:var(--hl)}
+.page .hl .q.cur{background:var(--hl-strong);box-shadow:0 0 0 2px rgba(255,160,0,.35)}
+.page .hl .a{background:transparent;outline:2px dashed rgba(220,120,0,.75);outline-offset:1px}
+.page .hl .all{background:var(--hl-faint);pointer-events:auto;cursor:pointer;mix-blend-mode:normal}
+.page .hl .pulse{animation:pulse 1.1s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,150,0,.7)}100%{box-shadow:0 0 0 12px rgba(255,150,0,0)}}
+.pnum{position:absolute;right:8px;bottom:-18px;font-size:11px;color:var(--faint)}
+.vload{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.mtabs{display:none}
+
+/* tour */
+.tour{position:fixed;inset:0;background:rgba(15,17,20,.48);display:grid;place-items:center;z-index:50;padding:16px}
+.tcard{width:min(520px,100%);background:var(--surface);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.tvis{height:170px;background:var(--surface2);border-bottom:1px solid var(--line);display:grid;place-items:center;padding:18px}
+.tbody{padding:20px 22px 8px}
+.tbody h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.tbody p{margin:0 0 8px;color:var(--ink2)}
+.tbody ul{margin:6px 0 8px;padding-left:18px;color:var(--ink2)}
+.tbody li{margin:3px 0}
+.tfoot{display:flex;align-items:center;gap:8px;padding:12px 22px 18px}
+.dots{display:flex;gap:5px;margin-right:auto}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line2)}
+.dots i.on{background:var(--accent);width:16px;border-radius:3px}
+.mock{width:100%;max-width:380px;display:grid;grid-template-columns:1fr 1.15fr;gap:10px;align-items:stretch}
+.mock .ms{display:grid;gap:5px}
+.mock .mf{height:22px;border-radius:5px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 6px}
+.mock .mf i{width:9px;height:9px;border-radius:50%;border:1.4px solid var(--line2)}
+.mock .mf b{height:5px;border-radius:3px;background:var(--line2);flex:1}
+.mock .mf.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.mock .mf.ok i{background:var(--ok);border-color:var(--ok)}
+.mock .mf.fl i{background:var(--flag);border-color:var(--flag)}
+.mock .mp{background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:10px;display:grid;gap:5px;align-content:start}
+.mock .mp b{height:4px;border-radius:2px;background:#d9d9d4}
+.mock .mp b.h{background:rgba(255,170,0,.75);height:6px}
+.ppl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:360px}
+.ppl span{padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12px}
+.ppl span.me{border-color:var(--accent);color:var(--accent);font-weight:600}
+
+@media (max-width:820px){
+  .pv{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .mtabs{display:flex;background:var(--surface);border-bottom:1px solid var(--line)}
+  .mtabs button{flex:1;border:0;background:none;padding:10px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+  .mtabs button[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
+  .pv .sheet,.pv .viewer{grid-row:2;grid-column:1}
+  .pv[data-m="sheet"] .viewer{display:none}
+  .pv[data-m="paper"] .sheet{display:none}
+  .sheet{border-right:0}
+  .top{padding:8px 12px}
+  .hide-s{display:none}
+  .pcard{grid-template-columns:1fr}
+  .pcard .right{grid-row:auto;grid-column:1;flex-direction:row;align-items:center;justify-content:space-between;min-width:0}
+  .dis .two{grid-template-columns:1fr}
+  .pages{padding:10px}
+}
+@media (max-width:480px){.brand .bt{display:none}.wrap{padding:18px 16px 40px}}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top" id="top"></header>
+  <div id="banner" class="banner" hidden></div>
+  <main id="main"><div class="wrap"><p class="muted">Loading</p></div></main>
+</div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+(() => {
+"use strict";
+const SB_URL = "https://kzvsggdrumfnzbgryunn.supabase.co", SB_KEY = "sb_publishable_ea6Z-4oPXAaCHQEfRUXr4g_27s1cjQh";
+const TOUR_KEY = "xc-tour-3", LOCAL_KEY = "xc-local-3:";
+const DEMO = { k: "demo", n: "Demo account" };
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+/* helpers */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(9)) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function icon(name) {
+  const P = {
+    check: "M4 10.5l4 4 8-9",
+    left: "M12.5 4.5L7 10l5.5 5.5",
+    right: "M7.5 4.5L13 10l-5.5 5.5",
+    up: "M4.5 12.5L10 7l5.5 5.5",
+    down: "M4.5 7.5L10 13l5.5-5.5",
+    flag: "M5 17V3.5M5 4h9l-2 3.5 2 3.5H5",
+    plus: "M10 4v12M4 10h12",
+    minus: "M4 10h12",
+    help: "M10 17.5a7.5 7.5 0 100-15 7.5 7.5 0 000 15zM7.7 7.8a2.4 2.4 0 014.6.9c0 1.6-2.3 2-2.3 3.4M10 14.3v.2",
+    dl: "M10 3v10M5.5 8.5L10 13l4.5-4.5M4 17h12",
+    eye: "M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10zM10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
+    lock: "M5.5 9V6.5a4.5 4.5 0 019 0V9M4 9h12v8H4z",
+    out: "M8 4H4v12h4M13 6l4 4-4 4M17 10H8",
+  }[name];
+  const s = document.createElementNS(SVGNS, "svg");
+  s.setAttribute("viewBox", "0 0 20 20"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
+  s.setAttribute("stroke-width", name === "check" ? "2.4" : "1.8"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+  const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", P); s.append(p); return s;
+}
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+function initials(n) { return n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase(); }
+function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); }
+function plural(n, a, b) { return n + " " + (n === 1 ? a : (b || a + "s")); }
+function errText(e, fallback) {
+  const m = (e && (e.message || e.error_description)) || "";
+  if (/invalid login credentials/i.test(m)) return "That email and password don't match.";
+  if (/already registered|already exists/i.test(m)) return "There's already an account with that email. Sign in instead.";
+  if (/password should be at least/i.test(m)) return "Use a password with at least 6 characters.";
+  if (/rate limit/i.test(m)) return "Too many tries. Wait a minute and try again.";
+  if (/failed to fetch|network/i.test(m)) return "Can't reach the server. Check your connection.";
+  return m || fallback || "Something went wrong. Try again.";
+}
+
+/* state */
+const S = {
+  data: null, P: {}, R: {}, reviewers: [], papers: [], practice: null,
+  uid: null, joined: new Set(), reviews: {}, me: null, readOnly: false,
+  view: "auth", tab: "mine", scope: "mine", pid: null, active: null, qi: 0, allHl: false, m: "sheet",
+  saveState: "", channel: null, poll: 0,
+};
+const NF = 27;
+const isDemo = () => S.me === DEMO.k;
+const isLocal = () => isDemo();
+
+/* cells and status */
+function cellStatus(c) {
+  if (!c) return "none";
+  if (c.f) return "flag";
+  if (c.v && c.c) return "ok";
+  if (c.v || c.c) return "part";
+  return "none";
+}
+function cellsFor(key, pid) { const r = S.reviews[key] && S.reviews[key][pid]; return r ? r.cells || {} : {}; }
+function myCellsRO(pid) { return cellsFor(S.me, pid); }
+function myDoc(pid) {
+  const m = S.reviews[S.me] || (S.reviews[S.me] = {});
+  return m[pid] || (m[pid] = { cells: {} });
+}
+function progress(cells, paper) {
+  let ok = 0, fl = 0, part = 0;
+  for (const f of paper.fields) { const st = cellStatus(cells && cells[f.k]); if (st === "ok") ok++; else if (st === "flag") fl++; else if (st === "part") part++; }
+  return { ok, fl, part, done: ok + fl, total: paper.fields.length };
+}
+function assigned(key) { return key === DEMO.k ? [S.practice] : S.papers.filter(p => p.rv.includes(key)); }
+function paperById(id) { return id === "practice" ? S.practice : S.P[id]; }
+
+/* saving */
+const pend = {};
+function scheduleSave(pid) {
+  myDoc(pid).updated = new Date().toISOString();
+  if (isLocal()) { saveLocal(); return; }
+  const p = pend[pid] || (pend[pid] = { timer: 0, inflight: false, dirty: false });
+  p.dirty = true; clearTimeout(p.timer); setSave("Saving");
+  p.timer = setTimeout(() => flush(pid), 450);
+}
+async function flush(pid) {
+  const p = pend[pid]; if (!p || p.inflight || !p.dirty) return;
+  p.dirty = false; p.inflight = true;
+  const r = myDoc(pid);
+  const row = { reviewer: S.me, paper: pid, cells: JSON.parse(JSON.stringify(r.cells)), updated_at: new Date().toISOString(), updated_by: S.uid };
+  const { error } = await sb.from("reviews").upsert(row, { onConflict: "reviewer,paper" });
+  p.inflight = false;
+  if (error) {
+    if (/jwt|auth|permission|row-level/i.test(error.message || "")) { setSave("Not saved", true); showBanner("Your checks aren't saving. Sign out and sign back in."); }
+    else { p.dirty = true; setSave("Retrying", true); setTimeout(() => flush(pid), 3000); }
+  } else if (!Object.values(pend).some(x => x !== p && (x.dirty || x.inflight)) && !p.dirty) setSave("Saved");
+  if (p.dirty) flush(pid);
+}
+function pendingFor(pid) { const p = pend[pid]; return !!(p && (p.dirty || p.inflight)); }
+function saveLocal() { store.set(LOCAL_KEY + S.me, S.reviews[S.me] || {}); setSave("Practice, not saved to the team"); }
+function setSave(t, err) { S.saveState = t; const el = document.getElementById("save"); if (el) { el.textContent = t; el.classList.toggle("err", !!err); } }
+window.addEventListener("pagehide", () => { for (const pid of Object.keys(pend)) { clearTimeout(pend[pid].timer); flush(pid); } });
+function showBanner(t) { const b = document.getElementById("banner"); b.textContent = t || ""; b.hidden = !t; }
+
+/* header */
+function renderTop() {
+  const top = document.getElementById("top"); top.textContent = "";
+  top.append(h("div", { class: "brand" }, h("span", { class: "mark" }, icon("check")), h("span", { class: "bt" }, "Extraction check")), h("div", { class: "grow" }));
+  if (S.me && S.R[S.me]) top.append(h("span", { class: "save hide-s", id: "save" }, S.saveState));
+  top.append(h("button", { class: "btn ghost sm", onclick: () => openTour(0), title: "How it works" }, icon("help"), h("span", { class: "hide-s" }, "How it works")));
+  if (S.me && S.R[S.me]) {
+    const r = S.R[S.me];
+    top.append(h("span", { class: "who hide-s" }, h("span", { class: "avatar" }, initials(r.n)), r.n.split(" ")[0]));
+    top.append(h("button", { class: "btn ghost sm", onclick: signOut, title: "Sign out" }, icon("out"), h("span", { class: "hide-s" }, "Sign out")));
+  }
+}
+
+/* auth */
+function field(label, input) { return h("label", { class: "fld" }, h("span", null, label), input); }
+async function nameOptions() {
+  const [{ data: rv }, { data: taken }] = await Promise.all([
+    sb.from("reviewers").select("key,name,ord").order("ord"),
+    sb.rpc("claimed_names"),
+  ]);
+  const t = new Set((taken || []).map(x => typeof x === "string" ? x : x.claimed_names || Object.values(x)[0]));
+  return (rv || []).map(r => ({ k: r.key, n: r.name, taken: t.has(r.key) }));
+}
+function authShell(title, sub) {
+  S.view = "auth"; S.me = null; renderTop();
+  const main = document.getElementById("main"); main.textContent = ""; main.style.overflow = "";
+  const box = h("div", { class: "picker" }, h("h1", null, title), sub ? h("p", { class: "sub" }, sub) : null);
+  main.append(box);
+  return box;
+}
+function renderSignIn(msg) {
+  const box = authShell("Extraction check", "Sign in to check your papers.");
+  const email = h("input", { class: "inp", type: "email", autocomplete: "email", placeholder: "you@example.com" });
+  const pw = h("input", { class: "inp", type: "password", autocomplete: "current-password", placeholder: "Password" });
+  const err = h("p", { class: "err small", hidden: !msg }, msg || "");
+  const go = h("button", { class: "btn primary", type: "submit" }, "Sign in");
+  const forgot = h("p", { class: "small muted", hidden: true }, "Ask Asim to reset your login. Then create your account again with the same name. Your checks are kept.");
+  box.append(h("form", { class: "auth", onsubmit: async e => {
+    e.preventDefault(); err.hidden = true; go.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
+    go.disabled = false;
+    if (error) { err.textContent = errText(error); err.hidden = false; return; }
+    afterAuth();
+  } },
+    field("Email", email), field("Password", pw), err,
+    h("div", { class: "row", style: "margin-top:14px;justify-content:space-between" }, go,
+      h("button", { class: "btn ghost sm", type: "button", onclick: () => { forgot.hidden = !forgot.hidden; } }, "Forgot password?")),
+    forgot));
+  box.append(h("div", { class: "alt" },
+    h("span", null, "New here?"), h("button", { class: "btn", onclick: () => renderSignUp() }, "Create an account")));
+  box.append(h("div", { class: "alt" },
+    h("span", null, "Just looking?"), h("button", { class: "btn ghost", onclick: startDemo }, "Try the demo")));
+  setTimeout(() => email.focus(), 0);
+}
+async function renderSignUp(claimOnly) {
+  const box = authShell(claimOnly ? "Finish setting up" : "Create your account", claimOnly ? "Pick your name and enter the team code Asim sent you." : "Use any email. You'll pick your name and enter the team code Asim sent you.");
+  const sel = h("select", { class: "inp" }, h("option", { value: "" }, "Loading names"));
+  const code = h("input", { class: "inp", autocomplete: "off", placeholder: "Team code" });
+  const email = claimOnly ? null : h("input", { class: "inp", type: "email", autocomplete: "email", placeholder: "you@example.com" });
+  const pw = claimOnly ? null : h("input", { class: "inp", type: "password", autocomplete: "new-password", placeholder: "At least 6 characters" });
+  const err = h("p", { class: "err small", hidden: true });
+  const go = h("button", { class: "btn primary", type: "submit" }, claimOnly ? "Continue" : "Create account");
+  const form = h("form", { class: "auth", onsubmit: async e => {
+    e.preventDefault(); err.hidden = true;
+    const fail = t => { err.textContent = t; err.hidden = false; go.disabled = false; };
+    if (!sel.value) return fail("Pick your name.");
+    if (!code.value.trim()) return fail("Enter the team code.");
+    go.disabled = true;
+    const ok = await sb.rpc("check_team_code", { p_code: code.value.trim() });
+    if (ok.error) return fail(errText(ok.error));
+    if (!ok.data) return fail("That team code isn't right.");
+    if (!claimOnly) {
+      if (pw.value.length < 6) return fail("Use a password with at least 6 characters.");
+      const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pw.value });
+      if (error) return fail(errText(error));
+      if (!data.session) return fail("Your account was made, but it needs email confirmation first. Ask Asim to turn that off.");
+    }
+    const { error } = await sb.rpc("claim_name", { p_reviewer: sel.value, p_code: code.value.trim() });
+    if (error) return fail(errText(error));
+    afterAuth();
+  } },
+    field("Your name", sel), email ? field("Email", email) : null, pw ? field("Password", pw) : null, field("Team code", code), err,
+    h("div", { class: "row", style: "margin-top:14px" }, go,
+      h("button", { class: "btn ghost", type: "button", onclick: () => claimOnly ? signOut() : renderSignIn() }, claimOnly ? "Sign out" : "Back to sign in")));
+  box.append(form);
+  try {
+    const opts = await nameOptions();
+    sel.textContent = "";
+    sel.append(h("option", { value: "" }, "Pick your name"));
+    for (const o of opts) sel.append(h("option", { value: o.k, disabled: o.taken }, o.n + (o.taken ? " (taken)" : "")));
+  } catch (e) { sel.textContent = ""; sel.append(h("option", { value: "" }, "Names couldn't load")); }
+}
+async function afterAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return renderSignIn();
+  S.uid = session.user.id;
+  const { data: rv, error } = await sb.rpc("my_reviewer");
+  if (error) return renderSignIn(errText(error));
+  if (!rv) return renderSignUp(true);
+  S.me = rv;
+  const main = document.getElementById("main"); main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", { class: "muted" }, "Loading your papers")));
+  try { await loadTeam(); } catch (e) { main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", null, "Your papers couldn't load. Reload the page to try again."))); return; }
+  S.tab = "mine"; S.scope = "mine";
+  go("dash");
+  if (!store.get(TOUR_KEY)) openTour(0);
+}
+async function signOut() {
+  for (const pid of Object.keys(pend)) { clearTimeout(pend[pid].timer); await flush(pid); }
+  if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
+  clearInterval(S.poll);
+  closeViewer();
+  if (!isDemo()) await sb.auth.signOut();
+  S.me = null; S.uid = null; S.reviews = {}; S.data = null; S.papers = []; S.P = {};
+  renderSignIn();
+}
+async function startDemo() {
+  const main = document.getElementById("main"); main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", { class: "muted" }, "Loading the demo")));
+  try {
+    const r = await fetch("demo/practice.json"); S.practice = await r.json();
+  } catch (e) { return renderSignIn("The demo couldn't load. Try again."); }
+  S.R[DEMO.k] = DEMO; S.me = DEMO.k; S.papers = [];
+  S.reviews = { demo: store.get(LOCAL_KEY + "demo") || {} };
+  go("dash");
+  if (!store.get(TOUR_KEY)) openTour(0);
+}
+
+/* team data */
+async function loadTeam() {
+  if (!S.data) {
+    const { data: blob, error } = await sb.storage.from("portal").download("data.json");
+    if (error) throw error;
+    S.data = JSON.parse(await blob.text());
+    S.papers = S.data.papers; S.P = {}; for (const p of S.papers) S.P[p.id] = p;
+    for (const r of S.data.reviewers) S.R[r.k] = r;
+    S.reviewers = S.data.reviewers;
+  }
+  await Promise.all([loadReviews(), loadJoined()]);
+  if (!S.channel) {
+    S.channel = sb.channel("reviews-live").on("postgres_changes", { event: "*", schema: "public", table: "reviews" }, payload => {
+      const row = payload.new; if (!row || !row.reviewer) return;
+      if (row.reviewer === S.me && pendingFor(row.paper)) return;
+      const m = S.reviews[row.reviewer] || (S.reviews[row.reviewer] = {});
+      m[row.paper] = { cells: row.cells || {}, updated: row.updated_at };
+      if (!(S.view === "paper" && row.reviewer !== S.me)) softRefresh();
+    }).subscribe();
+  }
+  clearInterval(S.poll);
+  S.poll = setInterval(async () => { if (document.hidden || isDemo() || !S.me) return; await Promise.all([loadReviews(true), loadJoined()]); if (S.view !== "paper") softRefresh(); }, 60000);
+}
+async function loadReviews(keepMine) {
+  const { data, error } = await sb.from("reviews").select("reviewer,paper,cells,updated_at");
+  if (error) throw error;
+  const next = {};
+  for (const row of data || []) { (next[row.reviewer] || (next[row.reviewer] = {}))[row.paper] = { cells: row.cells || {}, updated: row.updated_at }; }
+  if (keepMine && S.reviews[S.me]) {
+    const mine = next[S.me] || (next[S.me] = {});
+    for (const [pid, d] of Object.entries(S.reviews[S.me])) if (pendingFor(pid) || !mine[pid]) mine[pid] = d;
+  }
+  S.reviews = next;
+}
+async function loadJoined() {
+  const { data } = await sb.rpc("team_status");
+  if (data) S.joined = new Set(data.filter(x => x.joined).map(x => x.reviewer));
+}
+async function resetLogin(key, btn) {
+  if (S.me !== "asim") return;
+  if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again to reset"; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "Reset login"; } }, 4000); return; }
+  btn.disabled = true;
+  const { error } = await sb.rpc("admin_reset", { p_reviewer: key });
+  if (error) { btn.textContent = "Couldn't reset"; return; }
+  await loadJoined(); renderDash();
+}
+function teamCodeBox() {
+  const inp = h("input", { class: "inp", style: "max-width:220px;margin:0", placeholder: "New team code", autocomplete: "off" });
+  const note = h("span", { class: "small muted" });
+  return h("div", { class: "row", style: "margin:18px 0 0" },
+    h("b", { class: "small" }, "Team code"), inp,
+    h("button", { class: "btn sm", onclick: async () => {
+      const v = inp.value.trim(); if (v.length < 4) { note.textContent = "Use at least 4 characters."; return; }
+      const { error } = await sb.rpc("admin_set_code", { p_code: v });
+      note.textContent = error ? "Couldn't change it." : "Changed. Send the new code to anyone who still needs to sign up.";
+      if (!error) inp.value = "";
+    } }, "Change"), note);
+}
+
+/* CSV */
+function exportCsv() {
+  const esc = v => { v = v == null ? "" : String(v); const inj = /^[=+\-@]/.test(v); return /[",\n\r]/.test(v) || inj ? '"' + (inj ? "'" : "") + v.replace(/"/g, '""') + '"' : v; };
+  const lab = { ok: "Confirmed", flag: "Flagged", part: "Partly checked", none: "" };
+  const head = ["Paper", "Section", "Field", "Extracted value"];
+  for (const i of [1, 2]) head.push("Reviewer " + i, "R" + i + " status", "R" + i + " value ok", "R" + i + " context ok", "R" + i + " note", "R" + i + " correct value");
+  const lines = [head.map(esc).join(",")];
+  for (const p of S.papers) for (const f of p.fields) {
+    const row = [p.name, f.g, f.l, f.v];
+    for (const k of p.rv) { const c = cellsFor(k, p.id)[f.k]; row.push(S.R[k].n, lab[cellStatus(c)], c && c.v ? "yes" : "", c && c.c ? "yes" : "", c && c.n || "", c && c.x || ""); }
+    lines.push(row.map(esc).join(","));
+  }
+  const a = h("a", { href: URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" })), download: "Extraction check " + new Date().toISOString().slice(0, 10) + ".csv" });
+  document.body.append(a); a.click(); a.remove();
+}
+
+/* paper bytes */
+async function paperBytes(p) {
+  if (p.id === "practice") { const r = await fetch("demo/practice.pdf"); if (!r.ok) throw new Error("fetch"); return r.arrayBuffer(); }
+  const { data, error } = await sb.storage.from("portal").download("papers/" + p.id + ".pdf");
+  if (error) throw error;
+  return data.arrayBuffer();
+}
+
+/* routing */
+function go(view, pid, field) {
+  S.view = view;
+  if (view === "paper") { openPaper(pid, field); return; }
+  closeViewer();
+  document.getElementById("main").style.overflow = "";
+  renderTop(); renderDash();
+}
+
+/* dashboard */
+function renderDash() {
+  const main = document.getElementById("main"); main.textContent = "";
+  const wrap = h("div", { class: "wrap" });
+  const me = S.R[S.me];
+  const mine = assigned(S.me);
+  let done = 0, cellsDone = 0, flags = 0;
+  for (const p of mine) { const pr = progress(myCellsRO(p.id), p); cellsDone += pr.done; flags += pr.fl; if (pr.done === pr.total) done++; }
+  if (isDemo()) {
+    wrap.append(h("h1", null, "Demo account"),
+      h("p", { class: "sub" }, "A practice copy of one paper. Try confirming and flagging values here. Nothing counts toward the review and checks stay in this browser."));
+    const list = h("div", { class: "list" }, paperCard(S.practice));
+    wrap.append(list, h("div", { class: "row", style: "margin-top:12px" }, h("button", { class: "btn sm", onclick: () => { S.reviews.demo = {}; store.set(LOCAL_KEY + "demo", null); renderDash(); } }, "Clear practice checks")));
+    main.append(wrap); return;
+  }
+  wrap.append(h("h1", null, "Hi " + me.n.split(" ")[0]),
+    h("p", { class: "sub" }, "Check each value Claude pulled from your papers against the highlighted quote. Two reviewers check every paper."));
+  const nDis = disagreements().length;
+  wrap.append(h("div", { class: "tabs", role: "tablist" },
+    tabBtn("mine", "My papers", mine.length), tabBtn("team", "Team progress"), tabBtn("dis", "Flags to settle", nDis)));
+  if (S.tab === "mine") {
+    wrap.append(h("div", { class: "stats" },
+      stat(done + " of " + mine.length, "papers finished"),
+      stat(cellsDone + " of " + mine.length * NF, "values checked"),
+      stat(String(flags), "values you flagged")));
+    const seg = h("div", { class: "seg" },
+      h("button", { "aria-pressed": String(S.scope === "mine"), onclick: () => { S.scope = "mine"; renderDash(); } }, "Assigned to me"),
+      h("button", { "aria-pressed": String(S.scope === "all"), onclick: () => { S.scope = "all"; renderDash(); } }, "All " + S.papers.length));
+    wrap.append(h("div", { class: "row", style: "margin-bottom:12px" }, seg));
+    const list = h("div", { class: "list" });
+    const ps = S.scope === "mine" ? mine : S.papers;
+    if (!ps.length) list.append(h("div", { class: "empty" }, "No papers assigned."));
+    for (const p of ps) list.append(paperCard(p));
+    wrap.append(list);
+  } else if (S.tab === "team") wrap.append(renderTeam());
+  else wrap.append(renderDis());
+  main.append(wrap);
+}
+function tabBtn(id, label, n) {
+  return h("button", { class: "tab", role: "tab", "aria-selected": String(S.tab === id), onclick: () => { S.tab = id; renderDash(); } }, label, n != null ? h("span", { class: "n" }, String(n)) : null);
+}
+function stat(b, s) { return h("div", { class: "stat" }, h("b", null, b), h("span", null, s)); }
+function barEl(pr, w) {
+  const b = h("div", { class: "bar", style: w ? "width:" + w + "px" : null });
+  b.append(h("i", { class: "o", style: "width:" + (pr.ok / pr.total * 100) + "%" }), h("i", { class: "f", style: "width:" + (pr.fl / pr.total * 100) + "%" }));
+  return b;
+}
+function statusChip(pr) {
+  if (pr.done === pr.total) return pr.fl ? h("span", { class: "chip flag" }, "Done, " + plural(pr.fl, "flag")) : h("span", { class: "chip ok" }, "Done");
+  if (pr.done || pr.part) return h("span", { class: "chip prog" }, pr.done + " of " + pr.total);
+  return h("span", { class: "chip" }, "Not started");
+}
+function paperCard(p) {
+  const pr = progress(myCellsRO(p.id), p);
+  let meta = [p.journal, p.year].filter(Boolean).join(", ");
+  if (p.id !== "practice") {
+    const mineP = p.rv.includes(S.me);
+    meta += "  |  " + (mineP ? "With " + p.rv.filter(k => k !== S.me).map(k => S.R[k].n).join(", ") : "Reviewers: " + p.rv.map(k => S.R[k].n).join(" and "));
+  }
+  return h("button", { class: "pcard", onclick: () => go("paper", p.id) },
+    h("div", { class: "t" }, p.name),
+    h("div", { class: "d" }, p.title),
+    h("div", { class: "m" }, meta),
+    h("div", { class: "right" }, statusChip(pr), barEl(pr)));
+}
+
+/* team */
+function renderTeam() {
+  const box = h("div");
+  const rows = [];
+  let totalDone = 0, totalCells = 0;
+  for (const r of S.data.reviewers) {
+    const ps = assigned(r.k); let pd = 0, cd = 0, fl = 0;
+    for (const p of ps) { const pr = progress(cellsFor(r.k, p.id), p); cd += pr.done; fl += pr.fl; if (pr.done === pr.total) pd++; }
+    totalDone += cd; totalCells += ps.length * NF;
+    const joined = S.joined.has(r.k);
+    rows.push(h("tr", null,
+      h("td", null, h("div", { class: "cell2" }, h("span", { class: "avatar" }, initials(r.n)), h("span", null, r.n))),
+      h("td", null, joined ? h("span", { class: "chip ok" }, "Signed up") : h("span", { class: "chip" }, "Not yet")),
+      h("td", null, pd + " of " + ps.length),
+      h("td", null, h("div", { class: "cell2" }, barEl({ ok: cd - fl, fl, total: Math.max(ps.length * NF, 1) }, 90), h("span", { class: "small muted" }, Math.round(cd / Math.max(ps.length * NF, 1) * 100) + "%"))),
+      h("td", null, String(fl)),
+      h("td", null, S.me === "asim" && joined && r.k !== S.me ? h("button", { class: "btn sm", onclick: e => resetLogin(r.k, e.currentTarget) }, "Reset login") : null)));
+  }
+  const bothDone = S.papers.filter(p => p.rv.every(k => { const pr = progress(cellsFor(k, p.id), p); return pr.done === pr.total; })).length;
+  box.append(h("div", { class: "stats" },
+    stat(Math.round(totalDone / Math.max(totalCells, 1) * 100) + "%", "of all checks done"),
+    stat(bothDone + " of " + S.papers.length, "papers checked by both"),
+    stat(String(disagreements().length), "flags to settle")));
+  box.append(h("div", { class: "row", style: "justify-content:space-between;margin:0 0 10px" }, h("h2", { style: "margin:0" }, "Reviewers"),
+    h("button", { class: "btn sm", onclick: exportCsv }, icon("dl"), "Export CSV")));
+  box.append(h("div", { class: "tscroll" }, h("table", null,
+    h("thead", null, h("tr", null, h("th", null, "Reviewer"), h("th", null, "Status"), h("th", null, "Papers done"), h("th", null, "Values checked"), h("th", null, "Flags"), h("th"))),
+    h("tbody", null, rows))));
+  if (S.me === "asim") box.append(teamCodeBox());
+  const prow = S.papers.map(p => {
+    const cells = p.rv.map(k => { const pr = progress(cellsFor(k, p.id), p); return h("td", null, h("div", { class: "cell2" }, barEl(pr, 70), h("span", { class: "small muted" }, S.R[k].n.split(" ")[0] + " " + pr.done + "/" + pr.total))); });
+    return h("tr", { style: "cursor:pointer", onclick: () => go("paper", p.id) }, h("td", null, h("b", null, p.name)), cells);
+  });
+  box.append(h("h2", { style: "margin:24px 0 10px" }, "Papers"));
+  box.append(h("div", { class: "tscroll" }, h("table", null,
+    h("thead", null, h("tr", null, h("th", null, "Paper"), h("th", null, "Reviewer 1"), h("th", null, "Reviewer 2"))),
+    h("tbody", null, prow))));
+  return box;
+}
+/* disagreements */
+function disagreements() {
+  const out = [];
+  for (const p of S.papers) {
+    const a = cellsFor(p.rv[0], p.id), b = cellsFor(p.rv[1], p.id);
+    for (const f of p.fields) {
+      const sa = cellStatus(a[f.k]), sb = cellStatus(b[f.k]);
+      if (sa === "flag" || sb === "flag") out.push({ p, f, a: a[f.k], b: b[f.k], sa, sb });
+    }
+  }
+  return out;
+}
+function renderDis() {
+  const box = h("div");
+  const list = disagreements();
+  box.append(h("p", { class: "sub" }, "Every value either reviewer flagged, with both reviewers' notes side by side."));
+  if (!list.length) { box.append(h("div", { class: "empty" }, "Nothing flagged yet.")); return box; }
+  const lab = { ok: "Confirmed", flag: "Flagged", part: "Partly checked", none: "Not checked yet" };
+  for (const d of list) {
+    const one = (k, c, st) => h("div", { class: "one" },
+      h("b", { style: st === "flag" ? "color:var(--flag)" : st === "ok" ? "color:var(--ok)" : "" }, S.R[k].n + ": " + lab[st]),
+      c && c.n ? h("p", null, c.n) : null,
+      c && c.x ? h("p", null, h("span", { class: "muted" }, "Correct value: "), c.x) : null);
+    box.append(h("div", { class: "dis" },
+      h("div", { class: "hd" }, h("div", { class: "fl" }, d.p.name + "  |  " + d.f.l), h("button", { class: "btn sm", onclick: () => go("paper", d.p.id, d.f.k) }, "Open")),
+      h("div", { class: "ai" }, h("span", { class: "muted small" }, "Extracted: "), d.f.v || "(blank)"),
+      h("div", { class: "two" }, one(d.p.rv[0], d.a, d.sa), one(d.p.rv[1], d.b, d.sb))));
+  }
+  return box;
+}
+
+/* PDF.js */
+let pdfjsReady = null;
+function loadScript(src) { return new Promise((res, rej) => { const s = h("script", { src }); s.onload = res; s.onerror = rej; document.head.append(s); }); }
+function loadPdfJs() {
+  if (!pdfjsReady) pdfjsReady = (async () => {
+    await loadScript("vendor/pdf.min.js");
+    const lib = window.pdfjsLib;
+    lib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
+    return lib;
+  })().catch(e => { pdfjsReady = null; throw e; });
+  return pdfjsReady;
+}
+const V = { doc: null, pid: null, pages: [], base: [], zoom: 1, fit: 1, io: null, ro: null, el: null, token: 0, cur: 1 };
+function closeViewer() {
+  if (V.io) V.io.disconnect(); if (V.ro) V.ro.disconnect();
+  if (V.doc) { try { V.doc.destroy(); } catch (e) {} }
+  V.doc = null; V.pid = null; V.pages = []; V.base = []; V.el = null; V.io = null; V.ro = null; V.token++;
+}
+async function loadPdf(p, holder) {
+  const token = ++V.token;
+  holder.textContent = ""; holder.append(h("div", { class: "vload" }, "Loading paper"));
+  try {
+    const [lib, buf] = await Promise.all([loadPdfJs(), paperBytes(p)]);
+    if (token !== V.token) return;
+    const doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, useSystemFonts: true }).promise;
+    if (token !== V.token) { doc.destroy(); return; }
+    V.doc = doc; V.pid = p.id;
+    const pages = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
+    if (token !== V.token) return;
+    V.base = pages.map(pg => pg.getViewport({ scale: 1 }));
+    holder.textContent = "";
+    V.pages = pages.map((pg, i) => {
+      const el = h("div", { class: "page", "data-n": String(i + 1) }, h("div", { class: "hl" }), h("span", { class: "pnum" }, String(i + 1)));
+      holder.append(el);
+      return { pg, el, canvas: null, scale: 0, task: null, hl: el.firstChild };
+    });
+    computeFit(); layoutPages();
+    V.io = new IntersectionObserver(ents => { for (const e of ents) if (e.isIntersecting) renderPage(+e.target.dataset.n - 1); }, { root: holder, rootMargin: "800px 0px" });
+    V.pages.forEach(x => V.io.observe(x.el));
+    V.ro = new ResizeObserver(() => { const old = V.fit; computeFit(); if (Math.abs(old - V.fit) > .01) { layoutPages(); rerender(); } });
+    V.ro.observe(holder);
+    holder.addEventListener("scroll", onViewerScroll, { passive: true });
+    drawHighlights(true);
+  } catch (e) {
+    if (token !== V.token) return;
+    holder.textContent = ""; holder.append(h("div", { class: "vload" }, "The paper couldn't load. Check your connection and open it again."));
+  }
+}
+function computeFit() {
+  if (!V.el || !V.base.length || !V.el.clientWidth) return;
+  const w = V.el.clientWidth - (window.innerWidth <= 820 ? 20 : 32);
+  V.fit = Math.max(.3, w / Math.max(...V.base.map(b => b.width)));
+}
+function scale() { return V.fit * V.zoom; }
+function layoutPages() {
+  const s = scale();
+  V.pages.forEach((x, i) => { x.el.style.width = Math.floor(V.base[i].width * s) + "px"; x.el.style.height = Math.floor(V.base[i].height * s) + "px"; });
+  const z = document.getElementById("zoomv"); if (z) z.textContent = Math.round(V.zoom * 100) + "%";
+}
+function rerender() {
+  if (!V.el) return;
+  V.pages.forEach(x => { x.scale = 0; });
+  const r = V.el.getBoundingClientRect();
+  V.pages.forEach((x, i) => { const b = x.el.getBoundingClientRect(); if (b.bottom > r.top - 800 && b.top < r.bottom + 800) renderPage(i); });
+}
+async function renderPage(i) {
+  const x = V.pages[i]; if (!x) return;
+  const s = scale(); if (x.scale === s) return;
+  x.scale = s;
+  if (x.task) { try { x.task.cancel(); } catch (e) {} }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let rs = s * dpr; const vp0 = x.pg.getViewport({ scale: rs });
+  const maxPx = 16e6; if (vp0.width * vp0.height > maxPx) rs *= Math.sqrt(maxPx / (vp0.width * vp0.height));
+  const vp = x.pg.getViewport({ scale: rs });
+  const c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const task = x.pg.render({ canvasContext: c.getContext("2d", { alpha: false }), viewport: vp });
+  x.task = task;
+  try { await task.promise; } catch (e) { return; }
+  if (x.task !== task) return;
+  x.task = null;
+  if (x.canvas) x.canvas.remove();
+  x.canvas = c; x.el.insertBefore(c, x.el.firstChild);
+}
+function setZoom(z) {
+  const el = V.el; if (!el || !V.pages.length) return;
+  const anchor = (el.scrollTop + el.clientHeight / 2) / Math.max(el.scrollHeight, 1);
+  V.zoom = Math.min(4, Math.max(.5, z)); layoutPages();
+  el.scrollTop = anchor * el.scrollHeight - el.clientHeight / 2;
+  rerender();
+}
+function onViewerScroll() {
+  const el = V.el; if (!el) return;
+  const mid = el.scrollTop + el.clientHeight * .4;
+  let n = 1; for (const x of V.pages) { if (x.el.offsetTop <= mid) n = +x.el.dataset.n; }
+  if (n !== V.cur) { V.cur = n; const pg = document.getElementById("pgv"); if (pg) pg.textContent = "Page " + n + " of " + V.pages.length; }
+}
+function drawHighlights(scrollTo) {
+  if (!V.pages.length || V.pid !== S.pid) return;
+  V.pages.forEach(x => x.hl.textContent = "");
+  const p = paperById(S.pid);
+  if (S.allHl) {
+    for (const f of p.fields) for (const e of f.e) {
+      if (f.k === S.active) continue;
+      const x = V.pages[e.p - 1]; if (!x) continue;
+      for (const r of e.r) {
+        const d = boxDiv(r, "all"); d.title = f.l;
+        d.addEventListener("click", () => selectField(f.k, { scroll: true, fromPdf: true }));
+        x.hl.append(d);
+      }
+    }
+  }
+  const f = S.active && p.fields.find(z => z.k === S.active);
+  if (!f) return;
+  let target = null;
+  f.e.forEach((e, qi) => {
+    const x = V.pages[e.p - 1]; if (!x) return;
+    for (const r of e.r) {
+      const d = boxDiv(r, (e.a ? "a" : "q") + (qi === S.qi ? " cur" : ""));
+      x.hl.append(d);
+      if (qi === S.qi && !target) target = { x, r, d };
+    }
+    if (qi === S.qi && !e.r.length && !target) target = { x, r: null };
+  });
+  if (scrollTo && target && V.el && V.el.clientHeight) {
+    const el = V.el;
+    const ph = target.x.el.offsetHeight, pw = target.x.el.offsetWidth;
+    let top = target.x.el.offsetTop - 16, left = el.scrollLeft;
+    if (target.r) {
+      top = target.x.el.offsetTop + target.r[1] * ph - el.clientHeight * .32;
+      const rx = target.x.el.offsetLeft + target.r[0] * pw;
+      if (rx < el.scrollLeft || rx + target.r[2] * pw > el.scrollLeft + el.clientWidth) left = rx - 40;
+    }
+    el.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: Math.abs(el.scrollTop - top) < el.clientHeight * 3 ? "smooth" : "auto" });
+    if (target.d) requestAnimationFrame(() => target.x.hl.querySelectorAll(".cur").forEach(d => { d.classList.remove("pulse"); void d.offsetWidth; d.classList.add("pulse"); }));
+  }
+}
+function boxDiv(r, cls) {
+  const pad = .0025;
+  return h("div", { class: cls, style: "left:" + ((r[0] - pad) * 100) + "%;top:" + ((r[1] - pad) * 100) + "%;width:" + ((r[2] + pad * 2) * 100) + "%;height:" + ((r[3] + pad * 2) * 100) + "%" });
+}
+
+/* paper view */
+let cardEls = {};
+function openPaper(pid, fieldK) {
+  const p = paperById(pid); if (!p) return go("dash");
+  if (S.pid !== pid || !V.el) closeViewer();
+  S.pid = pid; S.view = "paper";
+  renderTop();
+  const main = document.getElementById("main"); main.textContent = ""; main.style.overflow = "hidden";
+  const list = p.rv.includes(S.me) ? assigned(S.me) : S.papers;
+  const ix = list.findIndex(z => z.id === pid);
+  const prevP = list[ix - 1], nextP = list[ix + 1];
+  const pv = h("div", { class: "pv", "data-m": S.m, style: "height:100%" });
+  const mt = h("div", { class: "mtabs" },
+    h("button", { "aria-pressed": String(S.m === "sheet"), onclick: () => setM("sheet") }, "Values"),
+    h("button", { "aria-pressed": String(S.m === "paper"), onclick: () => setM("paper") }, "Paper"));
+  const sheet = h("div", { class: "sheet" });
+  const sin = h("div", { class: "sheet-in" });
+  const pr = progress(myCellsRO(pid), p);
+  const nav = h("div", { class: "row", style: "justify-content:space-between;margin:0 0 10px" },
+    h("button", { class: "btn sm", onclick: () => go("dash") }, icon("left"), "Papers"),
+    h("div", { class: "row", style: "gap:6px" },
+      h("span", { class: "small muted", id: "pprog" }, pr.done + " of " + pr.total + " checked"),
+      list.length > 1 ? h("button", { class: "btn sm icon", title: "Previous paper", disabled: !prevP, onclick: () => prevP && go("paper", prevP.id) }, icon("up")) : null,
+      list.length > 1 ? h("button", { class: "btn sm icon", title: "Next paper", disabled: !nextP, onclick: () => nextP && go("paper", nextP.id) }, icon("down")) : null));
+  const head = h("div", { class: "phead" },
+    h("div", { class: "pt" }, p.name),
+    h("div", { class: "pd" }, p.title),
+    h("div", { class: "pd small" }, [p.journal, p.year].filter(Boolean).join(", ")));
+  if (pid === "practice") head.append(h("div", { class: "note" }, "Practice copy of Balian 2024, an open access paper. Nothing here counts toward the review."));
+  else if (!p.rv.includes(S.me)) head.append(h("div", { class: "note" }, "This paper is assigned to " + p.rv.map(k => S.R[k].n).join(" and ") + ". Your checks still save under your name."));
+  sin.append(nav, head);
+  cardEls = {};
+  let g = null;
+  for (const f of p.fields) {
+    if (f.g !== g) { g = f.g; sin.append(h("div", { class: "sec" }, h("span", null, g), h("span", { "data-sec": g }))); }
+    const c = fieldCard(p, f); cardEls[f.k] = c; sin.append(c);
+  }
+  sin.append(h("div", { class: "kbd" }, h("kbd", null, "\u2190"), " ", h("kbd", null, "\u2192"), " back and next   ", h("kbd", null, "Enter"), " confirm   ", h("kbd", null, "F"), " flag   ", h("kbd", null, "["), " ", h("kbd", null, "]"), " quotes"));
+  sheet.append(sin);
+  const step = h("div", { class: "stepbar" },
+    h("button", { class: "btn", id: "vprev", onclick: () => stepField(-1) }, icon("left"), "Back"),
+    h("span", { class: "small muted", id: "vpos" }),
+    h("button", { class: "btn", id: "vnext", onclick: () => stepField(1) }, "Next", icon("right")));
+  sheet.append(step);
+  const allBtn = h("button", { class: "btn sm ghost" + (S.allHl ? " primary" : ""), "aria-pressed": String(S.allHl), title: "Show every extracted quote", onclick: e => { S.allHl = !S.allHl; e.currentTarget.setAttribute("aria-pressed", String(S.allHl)); e.currentTarget.classList.toggle("primary", S.allHl); drawHighlights(false); } }, icon("eye"), h("span", { class: "hide-s" }, "All quotes"));
+  const viewer = h("div", { class: "viewer" },
+    h("div", { class: "vbar" },
+      h("span", { class: "pg", id: "pgv" }, "Page 1"),
+      h("div", { class: "grow" }),
+      allBtn,
+      h("button", { class: "btn sm icon ghost", title: "Zoom out", onclick: () => setZoom(V.zoom / 1.2) }, icon("minus")),
+      h("button", { class: "btn sm ghost", id: "zoomv", title: "Fit width", onclick: () => setZoom(1) }, Math.round(V.zoom * 100) + "%"),
+      h("button", { class: "btn sm icon ghost", title: "Zoom in", onclick: () => setZoom(V.zoom * 1.2) }, icon("plus"))));
+  const pages = h("div", { class: "pages" });
+  viewer.append(pages);
+  pv.append(mt, sheet, viewer);
+  main.append(pv);
+  V.el = pages;
+  updateSecCounts();
+  const first = fieldK || firstOpen(p) || p.fields[0].k;
+  S.active = null;
+  selectField(first, { scroll: true, noPdf: true });
+  loadPdf(p, pages);
+}
+function setM(m) {
+  S.m = m; const pv = document.querySelector(".pv"); if (!pv) return;
+  pv.dataset.m = m; pv.querySelectorAll(".mtabs button").forEach((b, i) => b.setAttribute("aria-pressed", String((i === 0) === (m === "sheet"))));
+  if (m === "paper") requestAnimationFrame(() => { computeFit(); layoutPages(); rerender(); drawHighlights(true); });
+}
+function firstOpen(p) { const c = myCellsRO(p.id); const f = p.fields.find(f => { const s = cellStatus(c[f.k]); return s === "none" || s === "part"; }); return f && f.k; }
+function fieldCard(p, f) {
+  const card = h("div", { class: "fc", tabindex: "0", "data-k": f.k });
+  card.append(h("div", { class: "fc-h", onclick: () => selectField(f.k, { scroll: false }) },
+    h("span", { class: "ic" }),
+    h("div", { class: "fc-b" },
+      h("div", { class: "fc-l" }, h("span", null, f.l), f.e.length > 1 ? h("span", { class: "qn" }, plural(f.e.length, "quote")) : null),
+      h("div", { class: "fc-v" }, f.v || "(blank)"),
+      h("div", { class: "fc-fix", hidden: true }))));
+  paintCard(card, p, f);
+  return card;
+}
+function paintCard(card, p, f) {
+  const c = myCellsRO(p.id)[f.k];
+  const st = cellStatus(c);
+  card.dataset.st = st;
+  const ic = card.querySelector(".ic"); ic.textContent = "";
+  if (st === "ok") ic.append(icon("check"));
+  const fix = card.querySelector(".fc-fix");
+  if (st === "flag" && c && c.x) { fix.hidden = false; fix.textContent = "Correct value: " + c.x; } else { fix.hidden = true; fix.textContent = ""; }
+  const x = card.querySelector(".fc-x");
+  if (x) {
+    x.querySelectorAll(".tg").forEach(t => t.setAttribute("aria-pressed", String(!!(c && c[t.dataset.t]))));
+    const fb = x.querySelector(".flagb"); if (fb) fb.setAttribute("aria-pressed", String(!!(c && c.f)));
+    const box = x.querySelector(".flagbox"); if (box) box.hidden = !(c && c.f);
+    if (box && c && c.f) { const [n, xx] = box.querySelectorAll("textarea"); if (document.activeElement !== n) n.value = c.n || ""; if (document.activeElement !== xx) xx.value = c.x || ""; }
+  }
+}
+function updateSecCounts() {
+  const p = paperById(S.pid); if (!p) return; const c = myCellsRO(p.id); const sec = {};
+  for (const f of p.fields) { const s = sec[f.g] || (sec[f.g] = [0, 0]); s[1]++; const st = cellStatus(c[f.k]); if (st === "ok" || st === "flag") s[0]++; }
+  document.querySelectorAll("[data-sec]").forEach(el => { const s = sec[el.dataset.sec]; el.textContent = s ? s[0] + " / " + s[1] : ""; });
+  const pr = progress(c, p); const el = document.getElementById("pprog"); if (el) el.textContent = pr.done + " of " + pr.total + " checked";
+}
+function updateStep() {
+  const p = paperById(S.pid); if (!p) return;
+  const i = p.fields.findIndex(z => z.k === S.active);
+  const pos = document.getElementById("vpos"); if (pos) pos.textContent = "Value " + (i + 1) + " of " + p.fields.length;
+  const a = document.getElementById("vprev"), b = document.getElementById("vnext");
+  if (a) a.disabled = i <= 0; if (b) b.disabled = i >= p.fields.length - 1;
+}
+function stepField(d) {
+  const p = paperById(S.pid); if (!p) return;
+  const i = p.fields.findIndex(z => z.k === S.active);
+  const n = p.fields[i + d]; if (n) selectField(n.k, { scroll: true });
+}
+function selectField(k, opt) {
+  opt = opt || {};
+  const p = paperById(S.pid); const f = p.fields.find(z => z.k === k); if (!f) return;
+  if (S.active !== k) {
+    const prev = S.active && cardEls[S.active];
+    if (prev) { prev.classList.remove("on"); const x = prev.querySelector(".fc-x"); if (x) x.remove(); }
+    S.active = k; S.qi = 0;
+    const card = cardEls[k]; card.classList.add("on"); card.append(expand(p, f)); paintCard(card, p, f);
+  }
+  const card = cardEls[k];
+  if (opt.scroll || opt.fromPdf) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (document.activeElement && document.activeElement.tagName !== "TEXTAREA") card.focus({ preventScroll: true });
+  updateStep();
+  if (!opt.noPdf) drawHighlights(!opt.fromPdf);
+}
+function expand(p, f) {
+  const x = h("div", { class: "fc-x" });
+  const qbox = h("div");
+  const paintQ = () => {
+    qbox.textContent = "";
+    if (!f.e.length) { qbox.append(h("div", { class: "warn" }, "No supporting quote. Search the paper to confirm this really isn't reported.")); return; }
+    const e = f.e[S.qi];
+    qbox.append(h("div", { class: "qbar" },
+      f.e.length > 1 ? h("button", { class: "btn", title: "Previous quote", onclick: () => stepQ(-1) }, icon("left")) : null,
+      h("span", null, (f.e.length > 1 ? "Quote " + (S.qi + 1) + " of " + f.e.length + ", " : "") + "page " + e.p),
+      f.e.length > 1 ? h("button", { class: "btn", title: "Next quote", onclick: () => stepQ(1) }, icon("right")) : null));
+    qbox.append(h("div", { class: "quote", title: "Show in the paper", onclick: () => { if (window.innerWidth <= 820) setM("paper"); drawHighlights(true); } }, e.q));
+    if (e.a) qbox.append(h("div", { class: "warn" }, "The outline marks the area this quote came from. Check the exact wording there."));
+    else if (!e.r.length) qbox.append(h("div", { class: "warn" }, "This quote couldn't be pinned on the page. Find it on page " + e.p + "."));
+  };
+  x._paintQ = paintQ; paintQ();
+  x.append(qbox);
+  x.append(h("div", { class: "toggles" }, tg("v", "Value matches the paper", p, f), tg("c", "Context is right", p, f)));
+  x.append(h("div", { class: "acts" },
+    h("button", { class: "btn primary", onclick: () => confirmField(p, f) }, icon("check"), "Confirm"),
+    h("button", { class: "btn flagb", onclick: () => toggleFlag(p, f) }, icon("flag"), "Flag"),
+    window.innerWidth <= 820 ? h("button", { class: "btn", onclick: () => setM("paper") }, "See in paper") : null));
+  const n = h("textarea", { placeholder: "What's wrong with the extracted value?", oninput: e => editFlag(p, f, "n", e.target.value) });
+  const xx = h("textarea", { placeholder: "Type the value as it should read", oninput: e => editFlag(p, f, "x", e.target.value) });
+  x.append(h("div", { class: "flagbox", hidden: true }, h("label", null, "What's wrong"), n, h("label", null, "Correct value"), xx));
+  return x;
+}
+function tg(t, label, p, f) {
+  return h("button", { class: "tg", "data-t": t, "aria-pressed": "false", onclick: () => toggleCheck(p, f, t) }, h("span", { class: "bx" }, icon("check")), label);
+}
+function touch(p, f, mut) {
+  if (S.readOnly && !isLocal()) return;
+  const cells = myDoc(p.id).cells;
+  const c = Object.assign({}, cells[f.k] || {});
+  mut(c);
+  c.t = new Date().toISOString(); c.h = hash(f.v);
+  for (const k of Object.keys(c)) if (c[k] === "" || c[k] === false) delete c[k];
+  if (!c.v && !c.c && !c.f && !c.n && !c.x) delete cells[f.k]; else cells[f.k] = c;
+  scheduleSave(p.id);
+  paintCard(cardEls[f.k], p, f); updateSecCounts();
+}
+function toggleCheck(p, f, t) { touch(p, f, c => { c[t] = !c[t]; if (c[t]) { c.f = false; c.n = ""; c.x = ""; } }); }
+function confirmField(p, f) { touch(p, f, c => { c.v = true; c.c = true; c.f = false; c.n = ""; c.x = ""; }); nextField(p, f); }
+function nextField(p, f) {
+  const c = myCellsRO(p.id);
+  const i = p.fields.findIndex(z => z.k === f.k);
+  const rest = p.fields.slice(i + 1).concat(p.fields.slice(0, i));
+  const nx = rest.find(z => { const s = cellStatus(c[z.k]); return s === "none" || s === "part"; });
+  if (nx) selectField(nx.k, { scroll: true });
+  else { drawHighlights(false); doneNote(p); }
+}
+function doneNote(p) {
+  const pr = progress(myCellsRO(p.id), p);
+  if (pr.done !== pr.total) return;
+  const head = document.querySelector(".phead"); if (!head || head.querySelector(".done")) return;
+  const list = assigned(S.me); const ix = list.findIndex(z => z.id === p.id);
+  const nx = list.slice(ix + 1).concat(list.slice(0, ix)).find(z => progress(myCellsRO(z.id), z).done < NF);
+  head.append(h("div", { class: "note done", style: "background:var(--ok-soft)" }, "All " + pr.total + " values checked" + (pr.fl ? ", " + plural(pr.fl, "flag") : "") + ". ",
+    nx ? h("button", { class: "btn sm", style: "margin-left:6px", onclick: () => go("paper", nx.id) }, "Next paper: " + nx.name) : null));
+  head.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function toggleFlag(p, f) {
+  const on = !(myCellsRO(p.id)[f.k] || {}).f;
+  touch(p, f, c => { c.f = on; if (on) { c.v = false; c.c = false; } else { c.n = ""; c.x = ""; } });
+  if (on) { const ta = cardEls[f.k].querySelector(".flagbox textarea"); if (ta) ta.focus(); }
+}
+function editFlag(p, f, key, val) {
+  if (S.readOnly && !isLocal()) return;
+  const cells = myDoc(p.id).cells; const c = Object.assign({}, cells[f.k] || {});
+  c[key] = val; c.f = true; c.t = new Date().toISOString(); c.h = hash(f.v);
+  cells[f.k] = c;
+  const fix = cardEls[f.k].querySelector(".fc-fix");
+  if (key === "x") { fix.hidden = !val; fix.textContent = val ? "Correct value: " + val : ""; }
+  scheduleSave(p.id);
+}
+function stepQ(d) {
+  const p = paperById(S.pid); const f = p.fields.find(z => z.k === S.active); if (!f || f.e.length < 2) return;
+  S.qi = (S.qi + d + f.e.length) % f.e.length;
+  const x = cardEls[f.k].querySelector(".fc-x"); if (x && x._paintQ) x._paintQ();
+  drawHighlights(true);
+}
+document.addEventListener("keydown", e => {
+  if (S.view !== "paper" || document.querySelector(".tour")) return;
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "TEXTAREA" || tag === "INPUT") { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const p = paperById(S.pid); const f = p.fields.find(z => z.k === S.active);
+  if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); stepField(1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); stepField(-1); }
+  else if (e.key === "]") { e.preventDefault(); stepQ(1); }
+  else if (e.key === "[") { e.preventDefault(); stepQ(-1); }
+  else if (e.key === "Enter" && f && (tag !== "BUTTON" || e.target.classList.contains("fc"))) { e.preventDefault(); confirmField(p, f); }
+  else if ((e.key === "f" || e.key === "F") && f) { e.preventDefault(); toggleFlag(p, f); }
+});
+
+/* tour */
+const TOUR = [
+  { t: "Check what Claude extracted", b: [h("p", null, "Claude did the first pass on all 53 included papers. Every value it pulled out is linked to the exact quote and page it came from."), h("p", null, "Your job is to confirm each value against the paper, or flag it. Two people check every paper.")], v: () => mock("start") },
+  { t: "Make your account", b: [h("p", null, "Create an account with any email and a password, pick your name, and enter the team code Asim sent you. Then sign in the same way on any device."), h("p", null, "Want to try it first? Tap Try the demo on the sign in screen for one practice paper that doesn't count.")], v: () => h("div", { class: "ppl" }, ...["Asim", "Annika", "Anmol", "Thomas", "Luke", "John"].map((n, i) => h("span", { class: i === 0 ? "me" : "" }, n))) },
+  { t: "Your papers", b: [h("p", null, "Your dashboard lists the papers assigned to you. The bar on each paper shows how many of its 27 values you've checked.")], v: () => mock("dash") },
+  { t: "Click a value, see the quote", b: [h("p", null, "Open a paper. The values are on the left and the paper is on the right."), h("p", null, "Click any value, or use Back and Next, and the paper jumps to the text it came from, highlighted. If a value has more than one quote, step through them with the small arrows.")], v: () => mock("split") },
+  { t: "Two checks for every value", b: [h("ul", null, h("li", null, h("b", null, "Value matches the paper. "), "The number or wording is right."), h("li", null, h("b", null, "Context is right. "), "It's the right group, outcome, timepoint and unit.")), h("p", null, "Confirm ticks both and moves you to the next value.")], v: () => mock("checks") },
+  { t: "Something off? Flag it", b: [h("p", null, "Flag the value, say what's wrong and type the correct value. Every flag shows up under Flags to settle, next to the other reviewer's call."), h("p", { class: "small muted" }, "Shortcuts: left and right arrows go back and next, Enter confirms, F flags.")], v: () => mock("flag") },
+];
+function mock(kind) {
+  if (kind === "dash") {
+    const row = (w, o) => h("div", { class: "mf", style: "height:30px" }, h("b", { style: "flex:none;width:" + w + "px" }), h("span", { style: "flex:1" }), h("span", { class: "bar", style: "width:70px" }, h("i", { class: "o", style: "width:" + o + "%" })));
+    return h("div", { class: "mock", style: "grid-template-columns:1fr;max-width:340px" }, h("div", { class: "ms" }, row(90, 100), row(120, 45), row(70, 0)));
+  }
+  const fields = h("div", { class: "ms" },
+    h("div", { class: "mf ok" }, h("i"), h("b")),
+    h("div", { class: "mf" + (kind === "start" ? "" : " on") + (kind === "checks" ? " ok" : "") + (kind === "flag" ? " fl" : "") }, h("i"), h("b")),
+    h("div", { class: "mf" }, h("i"), h("b")),
+    h("div", { class: "mf" }, h("i"), h("b")),
+    h("div", { class: "mf" }, h("i"), h("b")));
+  const page = h("div", { class: "mp" }, ...Array.from({ length: 11 }, (_, i) => h("b", { class: i === 4 && kind !== "start" ? "h" : "", style: "width:" + [100, 92, 96, 70, 88, 100, 94, 60, 98, 90, 75][i] + "%" })));
+  return h("div", { class: "mock" }, fields, page);
+}
+function openTour(i) {
+  const old = document.querySelector(".tour"); if (old) old.remove();
+  const step = TOUR[i];
+  const close = () => { ov.remove(); store.set(TOUR_KEY, true); };
+  const ov = h("div", { class: "tour", role: "dialog", "aria-modal": "true", "aria-label": "How it works", onclick: e => { if (e.target === ov) close(); } },
+    h("div", { class: "tcard" },
+      h("div", { class: "tvis" }, step.v()),
+      h("div", { class: "tbody" }, h("h3", null, step.t), step.b.map(n => n.cloneNode(true))),
+      h("div", { class: "tfoot" },
+        h("div", { class: "dots" }, TOUR.map((_, j) => h("i", { class: j === i ? "on" : "" }))),
+        i < TOUR.length - 1 ? h("button", { class: "btn ghost", onclick: close }, "Skip") : null,
+        i > 0 ? h("button", { class: "btn", onclick: () => openTour(i - 1) }, "Back") : null,
+        h("button", { class: "btn primary", onclick: () => i < TOUR.length - 1 ? openTour(i + 1) : close() }, i < TOUR.length - 1 ? "Next" : "Get started"))));
+  document.body.append(ov);
+  ov.querySelector(".btn.primary").focus();
+  ov.addEventListener("keydown", e => { if (e.key === "Escape") close(); else if (e.key === "ArrowRight" && i < TOUR.length - 1) openTour(i + 1); else if (e.key === "ArrowLeft" && i > 0) openTour(i - 1); });
+}
+
+/* live refresh */
+function refresh() {
+  if (S.view === "dash") renderDash();
+  else if (S.view === "paper") {
+    const p = paperById(S.pid); if (!p) return;
+    for (const f of p.fields) if (cardEls[f.k]) paintCard(cardEls[f.k], p, f);
+    updateSecCounts();
+  }
+}
+let refreshT = 0;
+function softRefresh() { clearTimeout(refreshT); refreshT = setTimeout(refresh, 150); }
+
+/* boot */
+async function boot() {
+  renderTop();
+  let session = null;
+  try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
+  if (session) afterAuth(); else { renderSignIn(); if (!store.get(TOUR_KEY)) openTour(0); }
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.me && !isDemo()) { S.me = null; closeViewer(); renderSignIn(); } });
+}
+boot();
+})();
+</script>
