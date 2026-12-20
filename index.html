@@ -423,7 +423,6 @@ function renderTop() {
   const top = document.getElementById("top"); top.textContent = "";
   top.append(h("button", { class: "brand", type: "button", title: "Home", onclick: goHome }, h("span", { class: "mark" }, icon("check")), h("span", { class: "bt" }, "Alcohol + trauma extraction")), h("div", { class: "grow" }));
   if (S.me && S.R[S.me]) top.append(h("span", { class: "save hide-s", id: "save" }, S.saveState));
-  top.append(h("button", { class: "btn ghost sm", onclick: () => openTour(0), title: "How it works" }, icon("help"), h("span", { class: "hide-s" }, "How it works")));
   if (S.me && S.R[S.me]) {
     const r = S.R[S.me];
     top.append(h("button", { class: "btn ghost sm who", onclick: switchPerson, title: "Switch person" }, h("span", { class: "avatar" }, initials(r.n)), h("span", { class: "hide-s" }, r.n.split(" ")[0])));
@@ -1220,7 +1219,6 @@ function softRefresh() { clearTimeout(refreshT); refreshT = setTimeout(refresh, 
 async function boot() {
   renderTop();
   renderPicker();
-  if (!store.get(TOUR_KEY)) openTour(0);
   try { await loadData(); } catch (e) { return renderPicker("The papers couldn't load. Check your connection and reload."); }
   const remembered = store.get(ME_KEY);
   if (remembered && S.R[remembered] && S.view === "pick" && !document.querySelector(".tour")) return startAs(remembered);
