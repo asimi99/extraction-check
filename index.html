@@ -167,6 +167,7 @@ td .bar{width:90px}
 .name .nm{display:block}
 .name .nsub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
 .name .ct .chip svg{width:12px;height:12px}
+.name .ct>svg{width:16px;height:16px;color:var(--faint)}
 .name.demo{border-style:dashed}
 .sep{font-size:12px;color:var(--faint);margin:10px 2px 0;font-weight:600}
 .auth{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
@@ -395,11 +396,11 @@ async function flush(pid) {
   const p = pend[pid]; if (!p || p.inflight || !p.dirty) return;
   p.dirty = false; p.inflight = true;
   const r = myDoc(pid);
-  const row = { reviewer: S.me, paper: pid, cells: JSON.parse(JSON.stringify(r.cells)), updated_at: new Date().toISOString(), updated_by: S.uid };
+  const row = { reviewer: S.me, paper: pid, cells: JSON.parse(JSON.stringify(r.cells)), updated_at: new Date().toISOString(), updated_by: null };
   const { error } = await sb.from("reviews").upsert(row, { onConflict: "reviewer,paper" });
   p.inflight = false;
   if (error) {
-    if (/jwt|auth|permission|row-level/i.test(error.message || "")) { setSave("Not saved", true); showBanner("Your checks aren't saving. Sign out and sign back in."); }
+    if (/jwt|auth|permission|row-level/i.test(error.message || "")) { setSave("Not saved", true); showBanner("Your checks aren't saving right now. Reload the page."); }
     else { p.dirty = true; setSave("Retrying", true); setTimeout(() => flush(pid), 3000); }
   } else if (!Object.values(pend).some(x => x !== p && (x.dirty || x.inflight)) && !p.dirty) setSave("Saved");
   if (p.dirty) flush(pid);
@@ -411,10 +412,11 @@ window.addEventListener("pagehide", () => { for (const pid of Object.keys(pend))
 function showBanner(t) { const b = document.getElementById("banner"); b.textContent = t || ""; b.hidden = !t; }
 
 /* header */
+const ME_KEY = "xc-me-3";
 function goHome() {
   if (document.querySelector(".tour")) return;
-  if (!S.me) { if (S.view === "auth") renderSignIn(); return; }
-  S.tab = "mine"; S.scope = "mine"; S.auth = null;
+  if (!S.me) { renderPicker(); return; }
+  S.tab = "mine"; S.scope = "mine";
   go("dash");
 }
 function renderTop() {
@@ -424,135 +426,74 @@ function renderTop() {
   top.append(h("button", { class: "btn ghost sm", onclick: () => openTour(0), title: "How it works" }, icon("help"), h("span", { class: "hide-s" }, "How it works")));
   if (S.me && S.R[S.me]) {
     const r = S.R[S.me];
-    top.append(h("span", { class: "who hide-s" }, h("span", { class: "avatar" }, initials(r.n)), r.n.split(" ")[0]));
-    top.append(h("button", { class: "btn ghost sm", onclick: signOut, title: "Sign out" }, icon("out"), h("span", { class: "hide-s" }, "Sign out")));
+    top.append(h("button", { class: "btn ghost sm who", onclick: switchPerson, title: "Switch person" }, h("span", { class: "avatar" }, initials(r.n)), h("span", { class: "hide-s" }, r.n.split(" ")[0])));
   }
 }
 
-/* auth */
-function field(label, input) { return h("label", { class: "fld" }, h("span", null, label), input); }
-async function nameOptions() {
-  const [{ data: rv }, { data: taken }] = await Promise.all([
-    sb.from("reviewers").select("key,name,ord").order("ord"),
-    sb.rpc("claimed_names"),
-  ]);
-  const t = new Set((taken || []).map(x => typeof x === "string" ? x : x.claimed_names || Object.values(x)[0]));
-  return (rv || []).map(r => ({ k: r.key, n: r.name, taken: t.has(r.key) }));
-}
-function authShell(title, sub) {
-  S.view = "auth"; S.me = null; renderTop();
+/* profiles */
+function renderPicker(msg) {
+  S.view = "pick"; S.me = null; renderTop();
   const main = document.getElementById("main"); main.textContent = ""; main.style.overflow = "";
-  const box = h("div", { class: "picker" }, h("h1", null, title), sub ? h("p", { class: "sub" }, sub) : null);
+  const box = h("div", { class: "picker" },
+    h("h1", null, "Who's checking?"),
+    h("p", { class: "sub" }, "Tap your name to open the papers assigned to you."));
+  if (msg) box.append(h("p", { class: "err small" }, msg));
+  const names = h("div", { class: "names" });
+  if (!S.data) names.append(h("p", { class: "muted" }, "Loading names"));
+  else for (const r of S.data.reviewers) {
+    const n = S.papers.filter(p => p.rv.includes(r.k)).length;
+    names.append(h("button", { class: "name", onclick: () => startAs(r.k) },
+      h("span", { class: "avatar" }, initials(r.n)),
+      h("span", null, h("span", { class: "nm" }, r.n), h("span", { class: "nsub" }, plural(n, "paper"))),
+      h("span", { class: "ct" }, icon("right"))));
+  }
+  names.append(h("div", { class: "sep" }, "Just looking?"));
+  names.append(h("button", { class: "name demo", onclick: startDemo },
+    h("span", { class: "avatar" }, "D"),
+    h("span", null, h("span", { class: "nm" }, DEMO.n), h("span", { class: "nsub" }, "One practice paper. Nothing here counts.")),
+    h("span", { class: "ct" }, h("span", { class: "chip" }, "Try it"))));
+  box.append(names);
   main.append(box);
-  return box;
 }
-function renderSignIn(msg) {
-  const box = authShell("Alcohol + trauma extraction", "Sign in to check your papers.");
-  const email = h("input", { class: "inp", type: "email", autocomplete: "email", placeholder: "you@example.com" });
-  const pw = h("input", { class: "inp", type: "password", autocomplete: "current-password", placeholder: "Password" });
-  const err = h("p", { class: "err small", hidden: !msg }, msg || "");
-  const go = h("button", { class: "btn primary", type: "submit" }, "Sign in");
-  const forgot = h("p", { class: "small muted", hidden: true }, "Ask Asim to reset your login. Then create your account again with the same name. Your checks are kept.");
-  box.append(h("form", { class: "auth", onsubmit: async e => {
-    e.preventDefault(); err.hidden = true; go.disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
-    go.disabled = false;
-    if (error) { err.textContent = errText(error); err.hidden = false; return; }
-    afterAuth();
-  } },
-    field("Email", email), field("Password", pw), err,
-    h("div", { class: "row", style: "margin-top:14px;justify-content:space-between" }, go,
-      h("button", { class: "btn ghost sm", type: "button", onclick: () => { forgot.hidden = !forgot.hidden; } }, "Forgot password?")),
-    forgot));
-  box.append(h("div", { class: "alt" },
-    h("span", null, "New here?"), h("button", { class: "btn", onclick: () => renderSignUp() }, "Create an account")));
-  box.append(h("div", { class: "alt" },
-    h("span", null, "Just looking?"), h("button", { class: "btn ghost", onclick: startDemo }, "Try the demo")));
-  setTimeout(() => email.focus(), 0);
-}
-async function renderSignUp(claimOnly) {
-  const box = authShell(claimOnly ? "Finish setting up" : "Create your account", claimOnly ? "Pick your name and enter the team code Asim sent you." : "Use any email. You'll pick your name and enter the team code Asim sent you.");
-  const sel = h("select", { class: "inp" }, h("option", { value: "" }, "Loading names"));
-  const code = h("input", { class: "inp", autocomplete: "off", placeholder: "Team code" });
-  const email = claimOnly ? null : h("input", { class: "inp", type: "email", autocomplete: "email", placeholder: "you@example.com" });
-  const pw = claimOnly ? null : h("input", { class: "inp", type: "password", autocomplete: "new-password", placeholder: "At least 6 characters" });
-  const err = h("p", { class: "err small", hidden: true });
-  const go = h("button", { class: "btn primary", type: "submit" }, claimOnly ? "Continue" : "Create account");
-  const form = h("form", { class: "auth", onsubmit: async e => {
-    e.preventDefault(); err.hidden = true;
-    const fail = t => { err.textContent = t; err.hidden = false; go.disabled = false; };
-    if (!sel.value) return fail("Pick your name.");
-    if (!code.value.trim()) return fail("Enter the team code.");
-    go.disabled = true;
-    const ok = await sb.rpc("check_team_code", { p_code: code.value.trim() });
-    if (ok.error) return fail(errText(ok.error));
-    if (!ok.data) return fail("That team code isn't right.");
-    if (!claimOnly) {
-      if (pw.value.length < 6) return fail("Use a password with at least 6 characters.");
-      const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pw.value });
-      if (error) return fail(errText(error));
-      if (!data.session) return fail("Your account was made, but it needs email confirmation first. Ask Asim to turn that off.");
-    }
-    const { error } = await sb.rpc("claim_name", { p_reviewer: sel.value, p_code: code.value.trim() });
-    if (error) return fail(errText(error));
-    afterAuth();
-  } },
-    field("Your name", sel), email ? field("Email", email) : null, pw ? field("Password", pw) : null, field("Team code", code), err,
-    h("div", { class: "row", style: "margin-top:14px" }, go,
-      h("button", { class: "btn ghost", type: "button", onclick: () => claimOnly ? signOut() : renderSignIn() }, claimOnly ? "Sign out" : "Back to sign in")));
-  box.append(form);
-  try {
-    const opts = await nameOptions();
-    sel.textContent = "";
-    sel.append(h("option", { value: "" }, "Pick your name"));
-    for (const o of opts) sel.append(h("option", { value: o.k, disabled: o.taken }, o.n + (o.taken ? " (taken)" : "")));
-  } catch (e) { sel.textContent = ""; sel.append(h("option", { value: "" }, "Names couldn't load")); }
-}
-async function afterAuth() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return renderSignIn();
-  S.uid = session.user.id;
-  const { data: rv, error } = await sb.rpc("my_reviewer");
-  if (error) return renderSignIn(errText(error));
-  if (!rv) return renderSignUp(true);
-  S.me = rv;
+async function startAs(key) {
+  if (!S.R[key]) return renderPicker();
+  S.me = key; store.set(ME_KEY, key);
   const main = document.getElementById("main"); main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", { class: "muted" }, "Loading your papers")));
+  renderTop();
   try { await loadTeam(); } catch (e) { main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", null, "Your papers couldn't load. Reload the page to try again."))); return; }
   S.tab = "mine"; S.scope = "mine";
   go("dash");
-  if (!store.get(TOUR_KEY)) openTour(0);
 }
-async function signOut() {
+async function switchPerson() {
   for (const pid of Object.keys(pend)) { clearTimeout(pend[pid].timer); await flush(pid); }
-  if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
-  clearInterval(S.poll);
   closeViewer();
-  if (!isDemo()) await sb.auth.signOut();
-  S.me = null; S.uid = null; S.reviews = {}; S.data = null; S.papers = []; S.P = {};
-  renderSignIn();
+  store.set(ME_KEY, null);
+  if (isDemo()) S.reviews = {};
+  renderPicker();
 }
 async function startDemo() {
   const main = document.getElementById("main"); main.textContent = ""; main.append(h("div", { class: "wrap" }, h("p", { class: "muted" }, "Loading the demo")));
   try {
-    const r = await fetch("demo/practice.json"); S.practice = await r.json();
-  } catch (e) { return renderSignIn("The demo couldn't load. Try again."); }
-  S.R[DEMO.k] = DEMO; S.me = DEMO.k; S.papers = [];
+    if (!S.practice) { const r = await fetch("demo/practice.json"); S.practice = await r.json(); }
+  } catch (e) { return renderPicker("The demo couldn't load. Try again."); }
+  S.R[DEMO.k] = DEMO; S.me = DEMO.k;
   S.reviews = { demo: store.get(LOCAL_KEY + "demo") || {} };
   go("dash");
-  if (!store.get(TOUR_KEY)) openTour(0);
 }
 
 /* team data */
+async function loadData() {
+  if (S.data) return;
+  const { data: blob, error } = await sb.storage.from("portal").download("data.json");
+  if (error) throw error;
+  S.data = JSON.parse(await blob.text());
+  S.papers = S.data.papers; S.P = {}; for (const p of S.papers) S.P[p.id] = p;
+  for (const r of S.data.reviewers) S.R[r.k] = r;
+  S.reviewers = S.data.reviewers;
+}
 async function loadTeam() {
-  if (!S.data) {
-    const { data: blob, error } = await sb.storage.from("portal").download("data.json");
-    if (error) throw error;
-    S.data = JSON.parse(await blob.text());
-    S.papers = S.data.papers; S.P = {}; for (const p of S.papers) S.P[p.id] = p;
-    for (const r of S.data.reviewers) S.R[r.k] = r;
-    S.reviewers = S.data.reviewers;
-  }
-  await Promise.all([loadReviews(), loadJoined()]);
+  await loadData();
+  await loadReviews();
   if (!S.channel) {
     S.channel = sb.channel("reviews-live").on("postgres_changes", { event: "*", schema: "public", table: "reviews" }, payload => {
       const row = payload.new; if (!row || !row.reviewer) return;
@@ -563,7 +504,7 @@ async function loadTeam() {
     }).subscribe();
   }
   clearInterval(S.poll);
-  S.poll = setInterval(async () => { if (document.hidden || isDemo() || !S.me) return; await Promise.all([loadReviews(true), loadJoined()]); if (S.view !== "paper") softRefresh(); }, 60000);
+  S.poll = setInterval(async () => { if (document.hidden || isDemo() || !S.me) return; try { await loadReviews(true); } catch (e) { return; } if (S.view !== "paper") softRefresh(); }, 60000);
 }
 async function loadReviews(keepMine) {
   const { data, error } = await sb.from("reviews").select("reviewer,paper,cells,updated_at");
@@ -576,29 +517,15 @@ async function loadReviews(keepMine) {
   }
   S.reviews = next;
 }
-async function loadJoined() {
-  const { data } = await sb.rpc("team_status");
-  if (data) S.joined = new Set(data.filter(x => x.joined).map(x => x.reviewer));
-}
-async function resetLogin(key, btn) {
-  if (S.me !== "asim") return;
-  if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again to reset"; setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "Reset login"; } }, 4000); return; }
-  btn.disabled = true;
-  const { error } = await sb.rpc("admin_reset", { p_reviewer: key });
-  if (error) { btn.textContent = "Couldn't reset"; return; }
-  await loadJoined(); renderDash();
-}
-function teamCodeBox() {
-  const inp = h("input", { class: "inp", style: "max-width:220px;margin:0", placeholder: "New team code", autocomplete: "off" });
-  const note = h("span", { class: "small muted" });
-  return h("div", { class: "row", style: "margin:18px 0 0" },
-    h("b", { class: "small" }, "Team code"), inp,
-    h("button", { class: "btn sm", onclick: async () => {
-      const v = inp.value.trim(); if (v.length < 4) { note.textContent = "Use at least 4 characters."; return; }
-      const { error } = await sb.rpc("admin_set_code", { p_code: v });
-      note.textContent = error ? "Couldn't change it." : "Changed. Send the new code to anyone who still needs to sign up.";
-      if (!error) inp.value = "";
-    } }, "Change"), note);
+function lastActive(key) {
+  let t = "";
+  for (const d of Object.values(S.reviews[key] || {})) if (d.updated && d.updated > t) t = d.updated;
+  if (!t) return "";
+  const mins = Math.round((Date.now() - new Date(t).getTime()) / 60000);
+  if (mins < 2) return "Just now";
+  if (mins < 60) return mins + " min ago";
+  const hrs = Math.round(mins / 60); if (hrs < 24) return plural(hrs, "hour") + " ago";
+  const days = Math.round(hrs / 24); return days < 7 ? plural(days, "day") + " ago" : new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /* CSV */
@@ -709,14 +636,13 @@ function renderTeam() {
     const ps = assigned(r.k); let pd = 0, cd = 0, fl = 0;
     for (const p of ps) { const pr = progress(cellsFor(r.k, p.id), p); cd += pr.done; fl += pr.fl; if (pr.done === pr.total) pd++; }
     totalDone += cd; totalCells += ps.length * NF;
-    const joined = S.joined.has(r.k);
+    const la = lastActive(r.k);
     rows.push(h("tr", null,
       h("td", null, h("div", { class: "cell2" }, h("span", { class: "avatar" }, initials(r.n)), h("span", null, r.n))),
-      h("td", null, joined ? h("span", { class: "chip ok" }, "Signed up") : h("span", { class: "chip" }, "Not yet")),
+      h("td", null, la ? h("span", { class: "chip ok" }, la) : h("span", { class: "chip" }, "Not started")),
       h("td", null, pd + " of " + ps.length),
       h("td", null, h("div", { class: "cell2" }, barEl({ ok: cd - fl, fl, total: Math.max(ps.length * NF, 1) }, 90), h("span", { class: "small muted" }, Math.round(cd / Math.max(ps.length * NF, 1) * 100) + "%"))),
-      h("td", null, String(fl)),
-      h("td", null, S.me === "asim" && joined && r.k !== S.me ? h("button", { class: "btn sm", onclick: e => resetLogin(r.k, e.currentTarget) }, "Reset login") : null)));
+      h("td", null, String(fl))));
   }
   const bothDone = S.papers.filter(p => p.rv.every(k => { const pr = progress(cellsFor(k, p.id), p); return pr.done === pr.total; })).length;
   box.append(h("div", { class: "stats" },
@@ -726,9 +652,8 @@ function renderTeam() {
   box.append(h("div", { class: "row", style: "justify-content:space-between;margin:0 0 10px" }, h("h2", { style: "margin:0" }, "Reviewers"),
     h("button", { class: "btn sm", onclick: exportCsv }, icon("dl"), "Export CSV")));
   box.append(h("div", { class: "tscroll" }, h("table", null,
-    h("thead", null, h("tr", null, h("th", null, "Reviewer"), h("th", null, "Status"), h("th", null, "Papers done"), h("th", null, "Values checked"), h("th", null, "Flags"), h("th"))),
+    h("thead", null, h("tr", null, h("th", null, "Reviewer"), h("th", null, "Last active"), h("th", null, "Papers done"), h("th", null, "Values checked"), h("th", null, "Flags"))),
     h("tbody", null, rows))));
-  if (S.me === "asim") box.append(teamCodeBox());
   const prow = S.papers.map(p => {
     const cells = p.rv.map(k => { const pr = progress(cellsFor(k, p.id), p); return h("td", null, h("div", { class: "cell2" }, barEl(pr, 70), h("span", { class: "small muted" }, S.R[k].n.split(" ")[0] + " " + pr.done + "/" + pr.total))); });
     return h("tr", { style: "cursor:pointer", onclick: () => go("paper", p.id) }, h("td", null, h("b", null, p.name)), cells);
@@ -1206,7 +1131,7 @@ function paintAsk() {
   const log = document.getElementById("asklog"); if (!log) return;
   log.textContent = "";
   const msgs = chatLog();
-  if (isDemo()) log.append(h("div", { class: "ask-empty" }, "The assistant is for signed in team members. Create an account to use it."));
+  if (isDemo()) log.append(h("div", { class: "ask-empty" }, "The assistant is for the review team. Pick your name on the home screen to use it."));
   else if (!msgs.length) log.append(h("div", { class: "ask-empty" }, "Ask anything about this paper. For example, whether a number matches the text, where an outcome is reported, or what the comparison group was. Answers cite page numbers you can tap."));
   for (const m of msgs) log.append(h("div", { class: "msg " + (m.role === "user" ? "u" : "a") }, m.role === "user" ? m.content : linkPages(m.content)));
   if (ASK.busy) log.append(h("div", { class: "msg w" }, "Reading the paper"));
@@ -1226,7 +1151,7 @@ async function sendAsk(text) {
   ASK.busy = true; ASK.err = ""; paintAsk();
   const pid = S.pid, key = chatKey();
   try {
-    const { data, error } = await sb.functions.invoke("bright-worker", { body: { paper: pid, field: S.active, messages: msgs.slice(-12) } });
+    const { data, error } = await sb.functions.invoke("bright-worker", { body: { reviewer: S.me, paper: pid, field: S.active, messages: msgs.slice(-12) } });
     if (error) {
       let m = "The assistant couldn't answer. Try again.";
       try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (e) {}
@@ -1241,7 +1166,7 @@ async function sendAsk(text) {
 /* tour */
 const TOUR = [
   { t: "Check what Claude extracted", b: [h("p", null, "Claude did the first pass on all 53 included papers. Every value it pulled out is linked to the exact quote and page it came from."), h("p", null, "Your job is to confirm each value against the paper, or flag it. Two people check every paper.")], v: () => mock("start") },
-  { t: "Make your account", b: [h("p", null, "Create an account with any email and a password, pick your name, and enter the team code Asim sent you. Then sign in the same way on any device."), h("p", null, "Want to try it first? Tap Try the demo on the sign in screen for one practice paper that doesn't count.")], v: () => h("div", { class: "ppl" }, ...["Asim", "Annika", "Anmol", "Thomas", "Luke", "John"].map((n, i) => h("span", { class: i === 0 ? "me" : "" }, n))) },
+  { t: "Pick your name", b: [h("p", null, "Tap your name on the home screen to open the papers assigned to you. Your checks save to the team as you go."), h("p", null, "Want to try it first? Open the Demo account at the bottom of the list for one practice paper that doesn't count.")], v: () => h("div", { class: "ppl" }, ...["Asim", "Annika", "Anmol", "Thomas", "Luke", "John", "Demo"].map((n, i) => h("span", { class: i === 0 ? "me" : "" }, n))) },
   { t: "Your papers", b: [h("p", null, "Your dashboard lists the papers assigned to you. The bar on each paper shows how many of its 27 values you've checked.")], v: () => mock("dash") },
   { t: "Click a value, see the quote", b: [h("p", null, "Open a paper. The values are on the left and the paper is on the right."), h("p", null, "Click any value, or use Back and Next, and the paper jumps to the text it came from, highlighted. If a value has more than one quote, step through them with the small arrows. Stuck on a value? Tap the round ? button at the bottom right to ask the assistant, which knows the whole paper.")], v: () => mock("split") },
   { t: "Two checks for every value", b: [h("ul", null, h("li", null, h("b", null, "Value matches the paper. "), "The number or wording is right."), h("li", null, h("b", null, "Context is right. "), "It's the right group, outcome, timepoint and unit.")), h("p", null, "Confirm ticks both and moves you to the next value.")], v: () => mock("checks") },
@@ -1294,10 +1219,12 @@ function softRefresh() { clearTimeout(refreshT); refreshT = setTimeout(refresh, 
 /* boot */
 async function boot() {
   renderTop();
-  let session = null;
-  try { ({ data: { session } } = await sb.auth.getSession()); } catch (e) {}
-  if (session) afterAuth(); else { renderSignIn(); if (!store.get(TOUR_KEY)) openTour(0); }
-  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.me && !isDemo()) { S.me = null; closeViewer(); renderSignIn(); } });
+  renderPicker();
+  if (!store.get(TOUR_KEY)) openTour(0);
+  try { await loadData(); } catch (e) { return renderPicker("The papers couldn't load. Check your connection and reload."); }
+  const remembered = store.get(ME_KEY);
+  if (remembered && S.R[remembered] && S.view === "pick" && !document.querySelector(".tour")) return startAs(remembered);
+  if (S.view === "pick") renderPicker();
 }
 boot();
 })();
