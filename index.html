@@ -436,6 +436,11 @@ function renderPicker(msg) {
     h("p", { class: "sub" }, "Tap your name to open the papers assigned to you."));
   if (msg) box.append(h("p", { class: "err small" }, msg));
   const names = h("div", { class: "names" });
+  names.append(h("button", { class: "name demo", onclick: startDemo },
+    h("span", { class: "avatar" }, "D"),
+    h("span", null, h("span", { class: "nm" }, DEMO.n), h("span", { class: "nsub" }, "One practice paper. Nothing here counts.")),
+    h("span", { class: "ct" }, h("span", { class: "chip" }, "Try it"))));
+  names.append(h("div", { class: "sep" }, "Reviewers"));
   if (!S.data) names.append(h("p", { class: "muted" }, "Loading names"));
   else for (const r of [...S.data.reviewers].sort((a, b) => a.n.localeCompare(b.n))) {
     const n = S.papers.filter(p => p.rv.includes(r.k)).length;
@@ -444,11 +449,6 @@ function renderPicker(msg) {
       h("span", null, h("span", { class: "nm" }, r.n), h("span", { class: "nsub" }, plural(n, "paper"))),
       h("span", { class: "ct" }, icon("right"))));
   }
-  names.append(h("div", { class: "sep" }, "Just looking?"));
-  names.append(h("button", { class: "name demo", onclick: startDemo },
-    h("span", { class: "avatar" }, "D"),
-    h("span", null, h("span", { class: "nm" }, DEMO.n), h("span", { class: "nsub" }, "One practice paper. Nothing here counts.")),
-    h("span", { class: "ct" }, h("span", { class: "chip" }, "Try it"))));
   box.append(names);
   main.append(box);
 }
