@@ -414,10 +414,8 @@ function showBanner(t) { const b = document.getElementById("banner"); b.textCont
 /* header */
 const ME_KEY = "xc-me-3";
 function goHome() {
-  if (document.querySelector(".tour")) return;
   if (!S.me) { renderPicker(); return; }
-  S.tab = "mine"; S.scope = "mine";
-  go("dash");
+  switchPerson();
 }
 function renderTop() {
   const top = document.getElementById("top"); top.textContent = "";
