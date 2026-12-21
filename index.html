@@ -437,7 +437,7 @@ function renderPicker(msg) {
   if (msg) box.append(h("p", { class: "err small" }, msg));
   const names = h("div", { class: "names" });
   if (!S.data) names.append(h("p", { class: "muted" }, "Loading names"));
-  else for (const r of S.data.reviewers) {
+  else for (const r of [...S.data.reviewers].sort((a, b) => a.n.localeCompare(b.n))) {
     const n = S.papers.filter(p => p.rv.includes(r.k)).length;
     names.append(h("button", { class: "name", onclick: () => startAs(r.k) },
       h("span", { class: "avatar" }, initials(r.n)),
