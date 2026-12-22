@@ -965,7 +965,6 @@ function selectField(k, opt) {
   if (opt.scroll || opt.fromPdf) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (document.activeElement && document.activeElement.tagName !== "TEXTAREA") card.focus({ preventScroll: true });
   updateStep();
-  if (ASK.open) { const ctx = document.getElementById("askctx"); if (ctx) ctx.textContent = "Open value: " + f.l; }
   if (!opt.noPdf) drawHighlights(!opt.fromPdf);
 }
 function expand(p, f) {
@@ -1067,7 +1066,6 @@ document.addEventListener("keydown", e => {
 
 /* assistant */
 const ASK = { open: false, busy: false };
-const SUGGEST = ["Check this value against the paper", "Where does the paper report this?", "Is anything missing from this field?", "Summarize the main results"];
 function chatKey() { return "xc-chat:" + S.me + ":" + S.pid; }
 function chatLog() { return store.get(chatKey()) || []; }
 function saveChat(m) { store.set(chatKey(), m.slice(-30)); }
@@ -1087,15 +1085,13 @@ function openAsk(prefill, autoSend) {
   let el = document.getElementById("ask");
   if (!el) {
     el = h("div", { class: "ask", id: "ask" });
-    const ta = h("textarea", { rows: "1", placeholder: "Ask about this paper or the open value", onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(ta.value); } }, oninput: () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; } });
+    const ta = h("textarea", { rows: "1", placeholder: "Ask a question", onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAsk(ta.value); } }, oninput: () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; } });
     el.append(
       h("div", { class: "ask-h" },
-        h("div", { class: "grow" }, h("div", { class: "t" }, "Assistant"), h("div", { class: "small muted" }, "Knows this paper, its extracted values and both reviewers' checks")),
+        h("div", { class: "grow" }, h("div", { class: "t" }, "Assistant")),
         h("button", { class: "btn sm ghost", title: "Clear this chat", onclick: () => { saveChat([]); paintAsk(); } }, "Clear"),
         h("button", { class: "btn sm icon ghost", title: "Close", onclick: () => closeAsk() }, icon("x"))),
       h("div", { class: "ask-log", id: "asklog" }),
-      h("div", { class: "ask-sug", id: "asksug" }),
-      h("div", { class: "ask-ctx", id: "askctx" }),
       h("form", { class: "ask-f", onsubmit: e => { e.preventDefault(); sendAsk(ta.value); } }, ta,
         h("button", { class: "btn primary icon", type: "submit", title: "Send", style: "height:40px;width:40px" }, icon("send"))));
     viewer.append(el);
@@ -1129,16 +1125,10 @@ function paintAsk() {
   log.textContent = "";
   const msgs = chatLog();
   if (isDemo()) log.append(h("div", { class: "ask-empty" }, "The assistant is for the review team. Pick your name on the home screen to use it."));
-  else if (!msgs.length) log.append(h("div", { class: "ask-empty" }, "Ask anything about this paper. For example, whether a number matches the text, where an outcome is reported, or what the comparison group was. Answers cite page numbers you can tap."));
   for (const m of msgs) log.append(h("div", { class: "msg " + (m.role === "user" ? "u" : "a") }, m.role === "user" ? m.content : linkPages(m.content)));
   if (ASK.busy) log.append(h("div", { class: "msg w" }, "Reading the paper"));
   if (ASK.err) log.append(h("div", { class: "msg e" }, ASK.err));
   log.scrollTop = log.scrollHeight;
-  const sug = document.getElementById("asksug"); sug.textContent = "";
-  if (!isDemo() && !ASK.busy) for (const t of SUGGEST) sug.append(h("button", { type: "button", onclick: () => sendAsk(t) }, t));
-  const ctx = document.getElementById("askctx");
-  const p = paperById(S.pid); const f = p && p.fields.find(z => z.k === S.active);
-  ctx.textContent = f ? "Open value: " + f.l : "";
   const ta = document.querySelector(".ask-f textarea"); if (ta) ta.disabled = isDemo();
 }
 async function sendAsk(text) {
