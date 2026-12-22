@@ -222,7 +222,6 @@ select.inp{appearance:auto}
 .page .hl .q{background:var(--hl)}
 .page .hl .q.cur{background:var(--hl-strong);box-shadow:0 0 0 2px rgba(255,160,0,.35)}
 .page .hl .a{background:transparent;outline:2px dashed rgba(220,120,0,.75);outline-offset:1px}
-.page .hl .all{background:var(--hl-faint);pointer-events:auto;cursor:pointer;mix-blend-mode:normal}
 .page .hl .pulse{animation:pulse 1.1s ease-out 2}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,150,0,.7)}100%{box-shadow:0 0 0 12px rgba(255,150,0,0)}}
 .pnum{position:absolute;right:8px;bottom:-18px;font-size:11px;color:var(--faint)}
@@ -354,7 +353,7 @@ function errText(e, fallback) {
 const S = {
   data: null, P: {}, R: {}, reviewers: [], papers: [], practice: null,
   uid: null, joined: new Set(), reviews: {}, me: null, readOnly: false,
-  view: "auth", tab: "mine", scope: "mine", pid: null, active: null, qi: 0, allHl: false, m: "sheet",
+  view: "auth", tab: "mine", scope: "mine", pid: null, active: null, qi: 0, m: "sheet",
   saveState: "", channel: null, poll: 0,
 };
 const NF = 27;
@@ -793,29 +792,19 @@ function drawHighlights(scrollTo) {
   if (!V.pages.length || V.pid !== S.pid) return;
   V.pages.forEach(x => x.hl.textContent = "");
   const p = paperById(S.pid);
-  if (S.allHl) {
-    for (const f of p.fields) for (const e of f.e) {
-      if (f.k === S.active) continue;
-      const x = V.pages[e.p - 1]; if (!x) continue;
-      for (const r of e.r) {
-        const d = boxDiv(r, "all"); d.title = f.l;
-        d.addEventListener("click", () => selectField(f.k, { scroll: true, fromPdf: true }));
-        x.hl.append(d);
-      }
-    }
-  }
   const f = S.active && p.fields.find(z => z.k === S.active);
   if (!f) return;
   let target = null;
-  f.e.forEach((e, qi) => {
-    const x = V.pages[e.p - 1]; if (!x) return;
+  const e = f.e[S.qi] || f.e[0];
+  const x = e && V.pages[e.p - 1];
+  if (x) {
     for (const r of e.r) {
-      const d = boxDiv(r, (e.a ? "a" : "q") + (qi === S.qi ? " cur" : ""));
+      const d = boxDiv(r, (e.a ? "a" : "q") + " cur");
       x.hl.append(d);
-      if (qi === S.qi && !target) target = { x, r, d };
+      if (!target) target = { x, r, d };
     }
-    if (qi === S.qi && !e.r.length && !target) target = { x, r: null };
-  });
+    if (!e.r.length) target = { x, r: null };
+  }
   if (scrollTo && target && V.el && V.el.clientHeight) {
     const el = V.el;
     const ph = target.x.el.offsetHeight, pw = target.x.el.offsetWidth;
@@ -879,12 +868,10 @@ function openPaper(pid, fieldK) {
     h("span", { class: "small muted", id: "vpos" }),
     h("button", { class: "btn", id: "vnext", onclick: () => stepField(1) }, "Next", icon("right")));
   sheet.append(step);
-  const allBtn = h("button", { class: "btn sm ghost" + (S.allHl ? " primary" : ""), "aria-pressed": String(S.allHl), title: "Show every extracted quote", onclick: e => { S.allHl = !S.allHl; e.currentTarget.setAttribute("aria-pressed", String(S.allHl)); e.currentTarget.classList.toggle("primary", S.allHl); drawHighlights(false); } }, icon("eye"), h("span", { class: "hide-s" }, "All quotes"));
   const viewer = h("div", { class: "viewer" },
     h("div", { class: "vbar" },
       h("span", { class: "pg", id: "pgv" }, "Page 1"),
       h("div", { class: "grow" }),
-      allBtn,
       h("button", { class: "btn sm icon ghost", title: "Zoom out", onclick: () => setZoom(V.zoom / 1.2) }, icon("minus")),
       h("button", { class: "btn sm ghost", id: "zoomv", title: "Fit width", onclick: () => setZoom(1) }, Math.round(V.zoom * 100) + "%"),
       h("button", { class: "btn sm icon ghost", title: "Zoom in", onclick: () => setZoom(V.zoom * 1.2) }, icon("plus"))));
