@@ -356,7 +356,7 @@ const S = {
   view: "auth", tab: "mine", scope: "mine", pid: null, active: null, qi: 0, m: "sheet",
   saveState: "", channel: null, poll: 0,
 };
-const NF = 27;
+let NF = 16;
 const isDemo = () => S.me === DEMO.k;
 const isLocal = () => isDemo();
 
@@ -484,6 +484,7 @@ async function loadData() {
   if (error) throw error;
   S.data = JSON.parse(await blob.text());
   S.papers = S.data.papers; S.P = {}; for (const p of S.papers) S.P[p.id] = p;
+  if (S.papers[0]) NF = S.papers[0].fields.length;
   for (const r of S.data.reviewers) S.R[r.k] = r;
   S.reviewers = S.data.reviewers;
 }
@@ -1011,7 +1012,7 @@ function doneNote(p) {
   if (pr.done !== pr.total) return;
   const head = document.querySelector(".phead"); if (!head || head.querySelector(".done")) return;
   const list = assigned(S.me); const ix = list.findIndex(z => z.id === p.id);
-  const nx = list.slice(ix + 1).concat(list.slice(0, ix)).find(z => progress(myCellsRO(z.id), z).done < NF);
+  const nx = list.slice(ix + 1).concat(list.slice(0, ix)).find(z => progress(myCellsRO(z.id), z).done < z.fields.length);
   head.append(h("div", { class: "note done", style: "background:var(--ok-soft)" }, "All " + pr.total + " values checked" + (pr.fl ? ", " + plural(pr.fl, "flag") : "") + ". ",
     nx ? h("button", { class: "btn sm", style: "margin-left:6px", onclick: () => go("paper", nx.id) }, "Next paper: " + nx.name) : null));
   head.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1141,7 +1142,7 @@ async function sendAsk(text) {
 const TOUR = [
   { t: "Check what Claude extracted", b: [h("p", null, "Claude did the first pass on all 53 included papers. Every value it pulled out is linked to the exact quote and page it came from."), h("p", null, "Your job is to confirm each value against the paper, or flag it. Two people check every paper.")], v: () => mock("start") },
   { t: "Pick your name", b: [h("p", null, "Tap your name on the home screen to open the papers assigned to you. Your checks save to the team as you go."), h("p", null, "Want to try it first? Open the Demo account at the bottom of the list for one practice paper that doesn't count.")], v: () => h("div", { class: "ppl" }, ...["Asim", "Annika", "Anmol", "Thomas", "Luke", "John", "Demo"].map((n, i) => h("span", { class: i === 0 ? "me" : "" }, n))) },
-  { t: "Your papers", b: [h("p", null, "Your dashboard lists the papers assigned to you. The bar on each paper shows how many of its 27 values you've checked.")], v: () => mock("dash") },
+  { t: "Your papers", b: [h("p", null, "Your dashboard lists the papers assigned to you. The bar on each paper shows how many of its values you've checked.")], v: () => mock("dash") },
   { t: "Click a value, see the quote", b: [h("p", null, "Open a paper. The values are on the left and the paper is on the right."), h("p", null, "Click any value, or use Back and Next, and the paper jumps to the text it came from, highlighted. If a value has more than one quote, step through them with the small arrows. Stuck on a value? Tap the round ? button at the bottom right to ask the assistant, which knows the whole paper.")], v: () => mock("split") },
   { t: "Two checks for every value", b: [h("ul", null, h("li", null, h("b", null, "Value matches the paper. "), "The number or wording is right."), h("li", null, h("b", null, "Context is right. "), "It's the right group, outcome, timepoint and unit.")), h("p", null, "Confirm ticks both and moves you to the next value.")], v: () => mock("checks") },
   { t: "Something off? Flag it", b: [h("p", null, "Flag the value, say what's wrong and type the correct value. Every flag shows up under Flags to settle, next to the other reviewer's call."), h("p", { class: "small muted" }, "Shortcuts: left and right arrows go back and next, Enter confirms, F flags.")], v: () => mock("flag") },
